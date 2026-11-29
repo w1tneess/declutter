@@ -2,7 +2,7 @@
 import FluentIcon from './FluentIcon.astro';
 
 const { size = 26 } = Astro.props;
-const sizeClass = size === 24 ? 'app-mark-24' : 'app-mark-26';
+const sizeClass = size === 18 ? 'app-mark-18' : size === 24 ? 'app-mark-24' : 'app-mark-26';
 ---
 
 <span class:list={['app-mark', sizeClass]} aria-hidden="true">

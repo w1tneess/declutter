@@ -1,0 +1,71 @@
+---
+import { getImage } from 'astro:assets';
+import FluentIcon from './FluentIcon.astro';
+import HeroFolder from './HeroFolder.astro';
+import { REPO } from '../lib/data.js';
+
+import heroLightRaw from '../assets/hero-desk-light.jpg';
+import heroDarkRaw from '../assets/hero-desk-dark.jpg';
+
+const [heroLight, heroDark] = await Promise.all([
+  getImage({ src: heroLightRaw, format: 'webp', width: 1920 }),
+  getImage({ src: heroDarkRaw, format: 'webp', width: 1920 }),
+]);
+
+const LATEST_SETUP = `${REPO}/releases/latest/download/Declutter-Setup.exe`;
+---
+
+<section class="hero" id="top">
+  <div class="hero-stage-bg" aria-hidden="true">
+    <img
+      src={heroLight.src}
+      width="1920"
+      height="1080"
+      alt=""
+      decoding="async"
+      fetchpriority="high"
+      class="hero-art hero-art-light"
+    />
+    <img
+      src={heroDark.src}
+      width="1920"
+      height="1080"
+      alt=""
+      decoding="async"
+      fetchpriority="high"
+      class="hero-art hero-art-dark"
+    />
+    <div class="hero-scrim"></div>
+  </div>
+
+  <div class="wrap hero-inner">
+    <div class="hero-copy">
+      <p class="hero-kicker mono hero-intro hero-intro-1" data-release-kicker>
+        Windows 10 &amp; 11 · MIT · v1.0.0 · Rust&nbsp;+&nbsp;Tauri
+      </p>
+      <h1 class="hero-title hero-intro hero-intro-2">
+        Tidy a messy Windows folder, check every change first
+      </h1>
+      <p class="lead hero-intro hero-intro-3">
+        Declutter sorts loose files with built-in or custom presets, finds exact duplicates and similar pictures, and surfaces large leftovers and empty folders. Every change asks first with exact counts, and removals go only to the Recycle Bin.
+      </p>
+      <div class="hero-actions hero-intro hero-intro-4">
+        <a href={LATEST_SETUP} data-setup-link class="btn btn-primary btn-large">
+          <FluentIcon name="arrowDownload" size={18} />
+          <span data-setup-label="Download for Windows">Download for Windows</span>
+        </a>
+        <a href={REPO} class="btn btn-quiet btn-large">
+          <span>View source</span>
+          <FluentIcon name="open" size={16} />
+        </a>
+      </div>
+      <p class="hero-fine hero-intro hero-intro-5">
+        Per-user installer, no admin rights, zero telemetry. Not code-signed yet: Windows SmartScreen prompts &ldquo;Unknown publisher&rdquo; (choose <strong>More info</strong>, then <strong>Run anyway</strong>), and Windows Smart App Control blocks unsigned builds.
+      </p>
+    </div>
+
+    <div class="hero-dock-wrap hero-intro hero-intro-6">
+      <HeroFolder />
+    </div>
+  </div>
+</section>

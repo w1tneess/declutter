@@ -127,14 +127,20 @@ const initial = screenMap.home;
     </div>
   </div>
 
-  <figure id="sv-panel" data-sv-panel role="tabpanel" aria-labelledby="sv-tab-home" class="viewer-frame">
-    <img
-      data-sv-img
-      src={initial.light.src}
-      width="1120"
-      height="740"
-      alt={initial.light.alt}
-    />
-    <figcaption data-sv-cap>{initial.caption} Generated sample files.</figcaption>
-  </figure>
+  <div class="viewer-shell bezel-outer">
+    <figure id="sv-panel" data-sv-panel role="tabpanel" aria-labelledby="sv-tab-home" class="viewer-frame bezel-inner">
+      <div class="viewer-stage">
+        <img
+          data-sv-img
+          src={initial.light.src}
+          width="1120"
+          height="740"
+          alt={initial.light.alt}
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+      <figcaption class="viewer-cap" data-sv-cap>{initial.caption} Generated sample files.</figcaption>
+    </figure>
+  </div>
 </div>

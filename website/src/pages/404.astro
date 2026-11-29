@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import FluentIcon from '../components/FluentIcon.astro';
+---
+
+<BaseLayout
+  title="Page not found — Declutter"
+  description="The requested page could not be found on the Declutter website."
+>
+  <Header />
+  <main id="main" class="not-found">
+    <div class="wrap not-found-inner">
+      <p class="mono not-found-code">404</p>
+      <h1>Nothing lives at this path</h1>
+      <p class="lead">
+        Like Declutter on a pinned folder, nothing here was moved or removed. Return to the main inspection desk.
+      </p>
+      <div class="hero-actions">
+        <a href="/" class="btn btn-primary btn-large">
+          <FluentIcon name="home" size={18} />
+          <span>Back to Declutter</span>
+        </a>
+      </div>
+    </div>
+  </main>
+</BaseLayout>

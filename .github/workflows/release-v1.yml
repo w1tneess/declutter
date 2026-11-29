@@ -256,7 +256,8 @@ jobs:
 
   publish:
     # A v1.* tag push only, whatever the triggers above become: no branch push and no dry run gets a write token.
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v1.')
+    # !failure(): without a status function the implied success() is false when the skipped signing jobs are upstream.
+    if: ${{ !failure() && !cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v1.') }}
     needs: checksums
     runs-on: ubuntu-latest
     # Runs no code from the build, only the pinned actions below and gh/sha256sum on the files it produced.

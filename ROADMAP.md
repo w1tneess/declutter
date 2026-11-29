@@ -10,7 +10,7 @@ Rules for every item: tests first, core.py stays free of GUI imports, no hex col
 - **v0.2.2** (2026-10-20): the 300-row list-rebuild freeze fix (R5).
 
 ## 1.0 rewrite: Rust core + Tauri 2 + React UI (`crates/`, `src-tauri/`, `ui/`)
-Behaviour is fixed by `docs/CONTRACT.md` and proven by golden fixtures generated from the Python app. The Python app stays as the oracle and the shipping product until 1.0 is released. A beta is planned as v0.3.0 (the workspace version is already 0.3.0).
+Behaviour is fixed by `docs/CONTRACT.md` and proven by golden fixtures generated from the Python app. The Python app stays as the oracle. 1.0.0 is released unsigned, ahead of the hand checks listed below.
 
 | | Milestone | Status |
 |---|---|---|
@@ -22,10 +22,8 @@ Behaviour is fixed by `docs/CONTRACT.md` and proven by golden fixtures generated
 | M5 | Performance gate (`docs/PERF.md`) | Not measured. The `criterion` benches (`walk`, `dupes`) compile in CI (clippy `--all-targets`) but have not been run, and the results table in `docs/PERF.md` is empty. |
 | M6 | Packaging, trust, release | Not verified. The installer has never been built end to end, the `release-v1.yml` signing and attestation jobs have never run, the first signed build is untested on a machine with Smart App Control, and the UI has never been run inside the Tauri shell. The repository has no `SIGNING_PROVIDER` variable and no `release-signing` environment yet, so a tag build would be unsigned (`docs/DISTRIBUTION.md`). |
 
-Decisions needed before the beta:
-- `release-v1.yml` fires only on `v1.*` tags and the Python `release.yml` fires on `v0.*`. A `v0.3.0` tag would build the Python app, not the beta. Either widen the 1.0 workflow's tag filter (and keep the two disjoint) or name the beta `v1.0.0-beta.1`.
-- Signing: **decided, SignPath Foundation** (`docs/DISTRIBUTION.md`, policy in `docs/CODE_SIGNING_POLICY.md`; `release-v1.yml` signs through SignPath's connector when `SIGNING_PROVIDER` is `signpath`). Still blocking a signed release: SignPath requires a project already released in the form to be signed, so the first beta ships unsigned with the README notice; then apply (unknown whether a single-maintainer project is accepted); then the one-time setup (the `release-signing` environment with its secret and variables, the SignPath project, artifact configuration and signing policy). Unconfirmed until tested on a machine with Smart App Control in enforcement mode: whether Smart App Control accepts SignPath Foundation's certificate (Microsoft names Azure Artifact Signing as the preferred route, which stays the fallback). Without a signature, a machine with Smart App Control refuses to start the app.
-- Website and README install text change at release (the PR that added this section lists the website claims).
+Release notes for 1.0.0:
+- Signing: **decided, SignPath Foundation** (`docs/DISTRIBUTION.md`, policy in `docs/CODE_SIGNING_POLICY.md`; `release-v1.yml` signs through SignPath's connector when `SIGNING_PROVIDER` is `signpath`). Still blocking a signed release: SignPath requires a project already released in the form to be signed, so 1.0.0 ships unsigned with the README notice; then apply (unknown whether a single-maintainer project is accepted); then the one-time setup (the `release-signing` environment with its secret and variables, the SignPath project, artifact configuration and signing policy). Unconfirmed until tested on a machine with Smart App Control in enforcement mode: whether Smart App Control accepts SignPath Foundation's certificate (Microsoft names Azure Artifact Signing as the preferred route, which stays the fallback). Without a signature, a machine with Smart App Control refuses to start the app.
 
 ### Known follow-ups (1.0)
 - `bin_info` sums sizes through the `trash` crate's listing; folders in the Bin count as items but add no bytes. Use `SHQueryRecycleBinW` behind `Platform` for exact totals (`crates/declutter-app/src/lib.rs`).
@@ -34,8 +32,7 @@ Decisions needed before the beta:
 - The "space freed" tally counts a removed folder as one file (the byte count adds 0 for folders), so "N files" is files plus folders.
 - The `trash` crate deletes with `FOF_ALLOWUNDO | FOF_WANTNUKEWARNING` and no UI, and the code relies on it returning an error instead of destroying an item that cannot go to the Bin. That behaviour on a fixed drive with no Recycle Bin (for example Bin disabled for the drive) is assumed from the crate, not tested.
 - The similar-pictures side-by-side preview is a placeholder: the screen says "Side-by-side previews are coming in a later version" and points to Explorer.
-- Align versions: the Rust workspace is 0.3.0, `ui/package.json` says 1.0.0.
-- Moves across volumes (C: to D:) are copy + delete inside `MoveFileExW`. v0.2.2 (#21) creates the copy itself, removes a half-written copy, and removes its own copy if the original cannot be deleted. The Rust core leaves all three to Windows and has no test for them (a temp folder is one volume). Check by hand on a real C: to D: move, including a name clash and an open source file, before 1.0.
+- Moves across volumes (C: to D:) are copy + delete inside `MoveFileExW`. v0.2.2 (#21) creates the copy itself, removes a half-written copy, and removes its own copy if the original cannot be deleted. The Rust core leaves all three to Windows and has no test for them (a temp folder is one volume). Check by hand on a real C: to D: move, including a name clash and an open source file (not done before 1.0.0).
 - `move_to_free_name` (`paths.rs`, used by sort and undo) retries the next free name on a clash, like v0.2.2's `_move_new`, and `move_no_replace` now unwraps the Win32 error code so `AlreadyExists` can be recognised (`windows-result` 0.4 passes the whole HRESULT to `from_raw_os_error`). The same-volume tests pass in CI (including `move_no_replace` returning `AlreadyExists` on a real Windows disk). Not covered: a race at `apply_moves` / `undo_last` level, and the cross-volume cases above.
 
 ## R0. Blockers (no new features until these are done)

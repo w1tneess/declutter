@@ -15,8 +15,8 @@ path = "src/main.rs"
 tauri-build = "2"
 
 [dependencies]
-declutter-app = { version = "0.3.0", path = "../crates/declutter-app" }
-declutter-core = { version = "0.3.0", path = "../crates/declutter-core" }
+declutter-app = { version = "1.0.0", path = "../crates/declutter-app" }
+declutter-core = { version = "1.0.0", path = "../crates/declutter-core" }
 tauri = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-notification = "2"

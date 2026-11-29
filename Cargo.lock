@@ -933,7 +933,7 @@ dependencies = [
 
 [[package]]
 name = "declutter-app"
-version = "0.3.0"
+version = "1.0.0"
 dependencies = [
  "declutter-core",
  "tempfile",
@@ -942,7 +942,7 @@ dependencies = [
 
 [[package]]
 name = "declutter-core"
-version = "0.3.0"
+version = "1.0.0"
 dependencies = [
  "criterion",
  "csv",
@@ -962,7 +962,7 @@ dependencies = [
 
 [[package]]
 name = "declutter-shell"
-version = "0.3.0"
+version = "1.0.0"
 dependencies = [
  "declutter-app",
  "declutter-core",

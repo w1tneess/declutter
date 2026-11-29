@@ -163,8 +163,8 @@ jobs:
           [ "${#installers[@]}" -eq 1 ] || { echo "expected one installer, found: ${installers[*]}"; exit 1; }
           [ "${#exes[@]}" -eq 1 ] || { echo "expected one exe, found: ${exes[*]}"; exit 1; }
           mkdir release
-          cp "${installers[0]}" release/
-          powershell -NoProfile -Command "Compress-Archive -Path '${exes[0]}' -DestinationPath 'release/Declutter_${VERSION}_x64-portable.zip'"
+          cp "${installers[0]}" release/Declutter-Setup.exe
+          powershell -NoProfile -Command "Compress-Archive -Path '${exes[0]}' -DestinationPath 'release/Declutter-portable.zip'"
           ls -l release
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -180,7 +180,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer-setup
-          path: release/*-setup.exe
+          path: release/Declutter-Setup.exe
           if-no-files-found: error
           retention-days: 7
 
@@ -211,7 +211,7 @@ jobs:
       # The zip is not signed itself; the exe inside it was signed in sign-app. Swap in the signed setup exe.
       - name: Replace the unsigned installer
         shell: pwsh
-        run: Copy-Item signed/*-setup.exe release/ -Force
+        run: Copy-Item signed/*.exe release/Declutter-Setup.exe -Force
       # SignPath Foundation's certificate is issued to the Foundation, so that is the subject to expect.
       - name: Check the signature
         shell: pwsh
@@ -277,7 +277,7 @@ jobs:
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
-            release/*-setup.exe
+            release/Declutter-Setup.exe
             release/*.zip
 
       - name: Publish release
@@ -286,5 +286,5 @@ jobs:
         run: |
           # A tag with a suffix (v1.0.0-rc.1) is a pre-release.
           case "$GITHUB_REF_NAME" in *-*) pre=--prerelease ;; *) pre= ;; esac
-          gh release create "$GITHUB_REF_NAME" release/*-setup.exe release/*.zip release/SHA256SUMS.txt \
+          gh release create "$GITHUB_REF_NAME" release/Declutter-Setup.exe release/Declutter-portable.zip release/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --verify-tag --title "Declutter $GITHUB_REF_NAME" --generate-notes $pre

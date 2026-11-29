@@ -4,10 +4,12 @@ A simple Windows app that tidies a messy folder. It previews everything first an
 
 [![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 
-## Install (v0.2.2, the current release)
-1. Download `Declutter-Setup.exe` from the [latest release](https://github.com/w1tneess/declutter/releases/latest). Prefer no installer? Take `Declutter-portable.zip`, unzip it anywhere and run `Declutter.exe`.
+## Install (1.0.0, the current release)
+1. Download `Declutter-Setup.exe` from the [latest release](https://github.com/w1tneess/declutter/releases/latest). Prefer no installer? Take `Declutter-portable.zip`, unzip it anywhere and run the exe inside.
 2. Run the installer. It installs for your account only, so no admin rights are needed.
-3. The app is not code-signed yet, so Windows SmartScreen may say "Windows protected your PC" (Unknown publisher). Click **More info**, then **Run anyway**.
+3. **Declutter 1.0 is not code-signed yet.** Windows may say "Windows protected your PC" (Unknown publisher): click **More info**, then **Run anyway**. If **Smart App Control** is on, Windows refuses to start it and there is no per-app override; Declutter will not ask you to turn that protection off. Signed releases are planned ([Code signing policy](docs/CODE_SIGNING_POLICY.md)).
+
+The previous Python app, v0.2.2, stays available on the [releases page](https://github.com/w1tneess/declutter/releases/tag/v0.2.2).
 
 Uninstall from Windows Settings > Apps. Website source is in `website/` (deployed with Vercel, see `vercel.json`).
 
@@ -19,12 +21,10 @@ gh attestation verify .\Declutter-Setup.exe --repo w1tneess/declutter
 ```
 The checksum only proves the file matches what was published; the attestation proves it was built by this repository's workflow.
 
-## Declutter 1.0 (in development)
-A rewrite is in progress in `crates/`, `src-tauri/` and `ui/`: a Rust core, a Tauri 2 shell and a React/TypeScript UI, with the same safety rules (`SPEC.md`). It is **not released**; the install steps above are still for v0.2.2, which stays the shipping app (and the test oracle for the rewrite) until 1.0 is out. A first beta is planned as v0.3.0.
+## Declutter 1.0
+1.0 is a rewrite in `crates/`, `src-tauri/` and `ui/`: a Rust core, a Tauri 2 shell and a React/TypeScript UI, with the same safety rules (`SPEC.md`). The Python app in `src/` (v0.2.2) stays as the test oracle.
 
-New on that branch: similar-picture groups, sort presets (built-in Downloads, Photos, Work, plus your own), CSV export, a "space freed" tally, and an optional weekly reminder (a Task Scheduler task that runs `declutter --remind`; it only scans and shows a notification, it never moves anything). Not yet ported from v0.2.2: the right-click "Tidy with Declutter" entry, opening on a folder given on the command line, and the diagnostics log. Design: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`DESIGN.md`](DESIGN.md). Plan and status: [`ROADMAP.md`](ROADMAP.md).
-
-The 1.0 installer has never been built end to end and 1.0 is not code-signed yet. With Windows **Smart App Control** on, Windows refuses to start unsigned apps and offers no per-app override; see [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md). Signing is planned through SignPath Foundation, after the first unsigned beta: [Code signing policy](docs/CODE_SIGNING_POLICY.md).
+New in 1.0: similar-picture groups, sort presets (built-in Downloads, Photos, Work, plus your own), CSV export, a "space freed" tally, and an optional weekly reminder (a Task Scheduler task that runs `declutter --remind`; it only scans and shows a notification, it never moves anything). Not yet ported from v0.2.2: the right-click "Tidy with Declutter" entry, opening on a folder given on the command line, and the diagnostics log, so those items in the list below apply to v0.2.2 only. Design: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`DESIGN.md`](DESIGN.md). Plan and status: [`ROADMAP.md`](ROADMAP.md).
 
 ## What it does
 - **Sort by type**: moves loose files (top level only) into Images, Documents, Videos, Audio, Archives, Installers, Code, Other. Screenshots (`Screenshot*`, `Snip*`, `Capture*`) go to Images/Screenshots and WhatsApp pictures (`IMG-########-WA####`, `WhatsApp Image*`) to Images/Chat. Shortcuts and config files (`.lnk`, `.url`, `.ini`) are never moved. Files you touched in the last 24 hours (setting, 0 to 72, on the Sort screen) are left alone, judged by the later of modified and created time, so a fresh copy of an old file counts as new. Every file is listed and ticked; untick it, or press **Never touch** on its row to pin it. Undo supported.
@@ -73,7 +73,7 @@ npm test          # vitest
 npm run e2e       # build, then Playwright
 npm run dev       # browser preview with the mock API
 ```
-Release builds come from `.github/workflows/release-v1.yml`, which today fires only on `v1.*` tags (a `v0.3.0` beta tag would start the Python `release.yml` instead; see `ROADMAP.md`); see [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md) and the perf targets in [`docs/PERF.md`](docs/PERF.md).
+Release builds come from `.github/workflows/release-v1.yml`, which fires only on `v1.*` tags (`v0.*` tags build the Python app with `release.yml`); see [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md) and the perf targets in [`docs/PERF.md`](docs/PERF.md).
 
 ## Known limitations
 - The `.exe` is unsigned, so Windows SmartScreen shows "Unknown publisher" (More info, then Run anyway).

@@ -16,10 +16,10 @@ The site tells people what a tool that touches their files will and will not do,
 If a claim is not in those two files, do not write it. Ask the owner.
 
 ## Facts you can use
-- Free, open source (MIT), Windows 10/11 only. Python app; no macOS or Linux build.
+- Free, open source (MIT), Windows 10/11 only. Rust + Tauri app since 1.0 (v0.2.2 was Python); no macOS or Linux build.
 - Downloads: `Declutter-Setup.exe` (per-user install, no admin rights) and `Declutter-portable.zip`,
   from the latest GitHub Release. The app is **not code-signed**: Windows SmartScreen shows "Unknown publisher"
-  (More info, then Run anyway). Say so next to the download button.
+  (More info, then Run anyway), and Smart App Control blocks it outright. Say both next to the download button.
 - The app makes no network connections and has no telemetry. Settings and the undo log stay in `%LOCALAPPDATA%\Declutter`.
 - Four tools: Sort by type, Duplicates, Large & old, Empty folders. Each shows a preview and asks to confirm the exact count.
 - Sort: top-level loose files only, into Images, Documents, Videos, Audio, Archives, Installers, Code, Other.
@@ -53,7 +53,7 @@ The 2026-11 redesign removed these. Do not bring them back, and check any new co
 - Duplicates are "compared by SHA-256" (after size and the first and last 64 KB). The keeper is a default the user can change.
 - No competitor comparison. Describe Declutter only.
 - The try-it demo is labelled a simulation and moves no real files.
-- The v0.2.0 features are covered: likely leftovers, possible re-downloads, screenshot sub-folders, "Never touch", the right-click "Tidy with Declutter" entry (FAQ).
+- The v0.2.0 features are covered: likely leftovers, possible re-downloads, screenshot sub-folders, "Never touch", the right-click "Tidy with Declutter" entry (v0.2.x only; not in 1.0, so not on the site).
 - The page makes one request, to the GitHub Releases API (`useGitHubRelease.js`). No third-party fonts or scripts; `vercel.json` (root and `website/`) allows only the site itself and `api.github.com`.
 
 ## Keeping the site true to the app

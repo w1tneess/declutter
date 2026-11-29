@@ -107,7 +107,7 @@ SignPath (the organization SignPath Foundation sets up for the project):
    trusted build system).
 3. **Artifact configuration** (the project default) matching what the workflow uploads. `actions/upload-artifact`
    zips each artifact, so the root is a zip; each artifact holds exactly one exe at its root (`declutter.exe` in
-   `app-exe`, `Declutter_<version>_x64-setup.exe` in `installer-setup`), so one configuration serves both requests:
+   `app-exe`, `Declutter-Setup.exe` in `installer-setup`), so one configuration serves both requests:
 
    ```xml
    <artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
@@ -175,8 +175,8 @@ Until a signed release exists, say it plainly near the download link:
 > then Run anyway). If **Smart App Control** is on, Windows will refuse to start it and there is no per-app override;
 > Declutter will not ask you to turn that protection off. Signed releases are planned. Until then you can check that
 > your download is the one built by this repository's public workflow:
-> `Get-FileHash .\Declutter_x.y.z_x64-setup.exe -Algorithm SHA256` against `SHA256SUMS.txt`, and
-> `gh attestation verify .\Declutter_x.y.z_x64-setup.exe --repo w1tneess/declutter`.
+> `Get-FileHash .\Declutter-Setup.exe -Algorithm SHA256` against `SHA256SUMS.txt`, and
+> `gh attestation verify .\Declutter-Setup.exe --repo w1tneess/declutter`.
 
 (The attestation step runs only on a real tag; it has not yet run for this repository's v1 pipeline.) The v0.x Python
 releases are unsigned too and fall under the same Smart App Control rule; the same notice applies to them.

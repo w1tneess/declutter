@@ -1,0 +1,140 @@
+---
+import { getImage } from 'astro:assets';
+
+import homeLightRaw from '../assets/screens/home-light.png';
+import homeDarkRaw from '../assets/screens/home-dark.png';
+import sortLightRaw from '../assets/screens/sort-light.png';
+import sortDarkRaw from '../assets/screens/sort-dark.png';
+import dupesLightRaw from '../assets/screens/duplicates-light.png';
+import dupesDarkRaw from '../assets/screens/duplicates-dark.png';
+import largeLightRaw from '../assets/screens/large-old-light.png';
+import largeDarkRaw from '../assets/screens/large-old-dark.png';
+import spaceLightRaw from '../assets/screens/space-light.png';
+import spaceDarkRaw from '../assets/screens/space-dark.png';
+
+const SCREENS = [
+  {
+    id: 'home',
+    label: 'Home',
+    caption: 'Summary cards after scanning Downloads, including the opt-in Similar pictures count.',
+    lightImg: homeLightRaw,
+    darkImg: homeDarkRaw,
+    altLight: 'Declutter 1.0 Home screen in the light theme, showing Downloads quick-pick, Similar pictures toggle, and five summary cards.',
+    altDark: 'Declutter 1.0 Home screen in the dark theme, showing Downloads quick-pick, Similar pictures toggle, and five summary cards.',
+  },
+  {
+    id: 'sort',
+    label: 'Sort by type',
+    caption: 'Sort rules preset dropdown, recent-file guard (24 h default), Export CSV, and exact move counts.',
+    lightImg: sortLightRaw,
+    darkImg: sortDarkRaw,
+    altLight: 'Declutter 1.0 Sort by type screen in the light theme, showing preset selector, recent-hours guard, and ticked file moves.',
+    altDark: 'Declutter 1.0 Sort by type screen in the dark theme, showing preset selector, recent-hours guard, and ticked file moves.',
+  },
+  {
+    id: 'duplicates',
+    label: 'Duplicates',
+    caption: 'Grouped exact matches with Keep marked on the oldest copy. Nothing is preselected.',
+    lightImg: dupesLightRaw,
+    darkImg: dupesDarkRaw,
+    altLight: 'Declutter 1.0 Duplicates screen in the light theme, showing grouped files with Keep badges and nothing preselected.',
+    altDark: 'Declutter 1.0 Duplicates screen in the dark theme, showing grouped files with Keep badges and nothing preselected.',
+  },
+  {
+    id: 'large-old',
+    label: 'Large & old',
+    caption: 'Likely leftovers (unpacked zips, old installers, dead downloads) marked at the top; never ticked for you.',
+    lightImg: largeLightRaw,
+    darkImg: largeDarkRaw,
+    altLight: 'Declutter 1.0 Large and old screen in the light theme, showing Likely leftovers badges and size/age filters.',
+    altDark: 'Declutter 1.0 Large and old screen in the dark theme, showing Likely leftovers badges and size/age filters.',
+  },
+  {
+    id: 'space',
+    label: 'Where the space goes',
+    caption: 'New in 1.0: folder-by-folder and file-type space breakdown inside Large & old.',
+    lightImg: spaceLightRaw,
+    darkImg: spaceDarkRaw,
+    altLight: 'Declutter 1.0 Where the space goes view in the light theme, showing Biggest folders and By file type horizontal bars.',
+    altDark: 'Declutter 1.0 Where the space goes view in the dark theme, showing Biggest folders and By file type horizontal bars.',
+  },
+];
+
+const optimizedEntries = await Promise.all(
+  SCREENS.map(async s => {
+    const [light, dark] = await Promise.all([
+      getImage({ src: s.lightImg, format: 'webp', width: 1120 }),
+      getImage({ src: s.darkImg, format: 'webp', width: 1120 }),
+    ]);
+    return [
+      s.id,
+      {
+        caption: s.caption,
+        light: { src: light.src, alt: s.altLight },
+        dark: { src: dark.src, alt: s.altDark },
+      },
+    ];
+  }),
+);
+
+const screenMap = Object.fromEntries(optimizedEntries);
+const order = SCREENS.map(s => s.id);
+const initial = screenMap.home;
+---
+
+<div
+  class="viewer"
+  data-viewer
+  data-screens={JSON.stringify(screenMap)}
+  data-order={JSON.stringify(order)}
+>
+  <div class="viewer-bar">
+    <div class="viewer-tabs" role="tablist" aria-label="App screens">
+      {SCREENS.map((s, idx) => (
+        <button
+          id={`sv-tab-${s.id}`}
+          role="tab"
+          type="button"
+          aria-selected={idx === 0 ? 'true' : 'false'}
+          aria-controls="sv-panel"
+          data-sv-tab={s.id}
+          class:list={['viewer-tab', { 'is-on': idx === 0 }]}
+        >
+          {s.label}
+        </button>
+      ))}
+    </div>
+
+    <div class="segmented" role="radiogroup" aria-label="Screenshot theme">
+      <button
+        type="button"
+        role="radio"
+        aria-checked="true"
+        data-sv-theme="light"
+        class="seg-btn is-on"
+      >
+        Light
+      </button>
+      <button
+        type="button"
+        role="radio"
+        aria-checked="false"
+        data-sv-theme="dark"
+        class="seg-btn"
+      >
+        Dark
+      </button>
+    </div>
+  </div>
+
+  <figure id="sv-panel" data-sv-panel role="tabpanel" aria-labelledby="sv-tab-home" class="viewer-frame">
+    <img
+      data-sv-img
+      src={initial.light.src}
+      width="1120"
+      height="740"
+      alt={initial.light.alt}
+    />
+    <figcaption data-sv-cap>{initial.caption} Generated sample files.</figcaption>
+  </figure>
+</div>

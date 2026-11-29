@@ -1,0 +1,10 @@
+---
+import FluentIcon from './FluentIcon.astro';
+
+const { size = 26 } = Astro.props;
+const sizeClass = size === 24 ? 'app-mark-24' : 'app-mark-26';
+---
+
+<span class:list={['app-mark', sizeClass]} aria-hidden="true">
+  <FluentIcon name="broom" size={Math.round(size * 0.62)} />
+</span>

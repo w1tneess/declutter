@@ -1,0 +1,40 @@
+---
+import '../styles/global.css';
+
+const {
+  title = 'Declutter — Tidy a messy Windows folder, check every change first',
+  description = 'Free, open-source Windows 10 and 11 app that sorts loose files with presets, finds exact duplicates and similar images, surfaces large leftovers and empty folders, and sends removals only to the Recycle Bin.',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#F3F3F3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#202020" media="(prefers-color-scheme: dark)" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta
+      property="og:description"
+      content="Free and open source for Windows 10 and 11. Previews every move, keeps removals in the Recycle Bin, and makes no network connections."
+    />
+    <meta property="og:image" content="./og-preview.png" />
+
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="alternate icon" type="image/x-icon" href="./icon.ico" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <slot />
+    <script>
+      import { initSite } from '../scripts/site.js';
+      initSite();
+    </script>
+  </body>
+</html>

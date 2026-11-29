@@ -1,6 +1,6 @@
 # Declutter website
 
-The site at the project's Vercel deployment: React 19 + Vite 8, one page. The root `vercel.json` builds it with
+The site at the project's Vercel deployment: Astro static site, one page. The root `vercel.json` builds it with
 `--prefix website`; `website/vercel.json` mirrors the security headers.
 
 ## Commands
@@ -9,15 +9,18 @@ Run from `website/`:
 - `npm run dev`: dev server
 - `npm run lint`: oxlint (must pass)
 - `npm run build`: production build into `dist/` (must pass)
+- `npm run preview`: serve the built `dist/` bundle locally
 
 ## Layout
-- `src/App.jsx`: the page (hero, try-it, tools table, safety, screenshots, sort folders, download, FAQ)
-- `src/HeroFolder.jsx`: the simulated Downloads window in the hero
-- `src/Demo.jsx`: the try-it simulation of the four tools; it moves no real files
-- `src/data.js`: categories, sort rules and sample data, mirroring `src/declutter/core.py`
-- `src/useGitHubRelease.js`: the only network request, to the public GitHub Releases API
-- `src/index.css`: all styles; colour and type tokens at the top, light and dark from the Windows setting
-- `public/`: the app screenshots, icon and the social-share image
+- `astro.config.mjs`: static build with external stylesheets (`inlineStylesheets: 'never'`) for strict CSP
+- `src/layouts/BaseLayout.astro`: document shell, metadata, and bundled client entrypoint
+- `src/pages/index.astro`: landing sections (hero, workbench, tools table, safety, screenshots, sort folders, download, FAQ)
+- `src/components/`: static `.astro` UI components (`Header`, `HeroFolder`, `Workbench`, `ScreenViewer`, `AppMark`, `FluentIcon`)
+- `src/scripts/`: client-side interactivity (`site.js`, `hero-folder.js`, `workbench.js`) bundled to `/assets/*.js`
+- `src/lib/`: `data.js` (rules and sample sets mirrored from `crates/declutter-core`), `icons.js`, `release.js`
+- `src/styles/global.css`: Fluent design tokens and layout styles, light and dark from the Windows setting
+- `src/assets/screens/`: 1.0 app screenshots optimized to WebP at build time via `astro:assets`
+- `public/`: `favicon.svg`, `icon.ico`, and `og-preview.png`
 
 ## Rules
 See [`AGENTS.md`](AGENTS.md): what the site may claim, the banned words, no third-party hosts, one change per PR.

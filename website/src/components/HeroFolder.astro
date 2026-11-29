@@ -1,0 +1,48 @@
+---
+import FluentIcon from './FluentIcon.astro';
+import { PRESETS, SAMPLE_FILES, formatSize, plan } from '../lib/data.js';
+
+const rows = SAMPLE_FILES.map(f => ({ ...f, ...plan(f, 'standard') }));
+const toSort = rows.filter(f => f.dest).length;
+---
+
+<figure class="win-preview" data-hero-folder aria-label="Simulated Windows Downloads folder previewing Declutter sort presets">
+  <div class="win-titlebar">
+    <span class="win-folder-icon">
+      <FluentIcon name="folderFilled" size={18} />
+    </span>
+    <span class="win-path mono">C:\Users\Alex\Downloads</span>
+    <span class="win-count num">{SAMPLE_FILES.length} items</span>
+  </div>
+
+  <div class="win-presets" role="group" aria-label="Preview sort preset">
+    <span class="win-presets-label">Preset</span>
+    {PRESETS.map(p => (
+      <button
+        type="button"
+        class:list={['preset-pill', { 'is-active': p.id === 'standard' }]}
+        data-hf-preset={p.id}
+        aria-pressed={p.id === 'standard' ? 'true' : 'false'}
+      >
+        {p.label}
+      </button>
+    ))}
+  </div>
+
+  <ul class="win-list" data-hf-list aria-live="polite">
+    {rows.map(f => (
+      <li class="win-row" data-hf-name={f.name}>
+        <span class="win-glyph is-file">
+          <FluentIcon name="document" size={16} />
+        </span>
+        <span class="win-name mono">{f.name}</span>
+        <span class="win-meta">{formatSize(f.mb)}</span>
+      </li>
+    ))}
+  </ul>
+
+  <figcaption class="win-foot">
+    <span class="win-summary num" data-hf-summary>{toSort} files ready to sort</span>
+    <button type="button" class="btn-link" data-hf-toggle>Preview sort</button>
+  </figcaption>
+</figure>

@@ -1,0 +1,279 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import HeroFolder from '../components/HeroFolder.astro';
+import Workbench from '../components/Workbench.astro';
+import ScreenViewer from '../components/ScreenViewer.astro';
+import FluentIcon from '../components/FluentIcon.astro';
+import {
+  ADDITIONS_V1,
+  CATEGORIES,
+  FAQ,
+  LEAVES_ALONE,
+  PRESETS,
+  REPO,
+  STEPS,
+  TOOLS,
+  VERIFY_CMDS,
+} from '../lib/data.js';
+
+const LATEST_SETUP = `${REPO}/releases/latest/download/Declutter-Setup.exe`;
+const LATEST_PORTABLE = `${REPO}/releases/latest/download/Declutter-portable.zip`;
+---
+
+<BaseLayout>
+  <Header />
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="hero-kicker mono" data-release-kicker>
+            Windows 10 &amp; 11 · MIT · 1.0 · Rust + Tauri
+          </p>
+          <h1>Tidy a messy Windows folder, check every change first</h1>
+          <p class="lead">
+            Declutter sorts loose files with built-in or custom presets, finds exact duplicates and similar pictures, and surfaces large leftovers and empty folders. Every change asks first with exact counts, and removals go only to the Recycle Bin.
+          </p>
+          <div class="hero-actions">
+            <a href={LATEST_SETUP} data-setup-link class="btn btn-primary btn-large">
+              <FluentIcon name="arrowDownload" size={18} />
+              <span data-setup-label="Download for Windows">Download for Windows</span>
+            </a>
+            <a href={REPO} class="btn btn-quiet btn-large">
+              View source
+              <FluentIcon name="open" size={16} />
+            </a>
+          </div>
+          <p class="hero-fine">
+            Per-user installer, no admin rights, zero telemetry. Not code-signed yet: Windows SmartScreen prompts &ldquo;Unknown publisher&rdquo; (choose <strong>More info</strong>, then <strong>Run anyway</strong>), and Windows Smart App Control blocks unsigned builds.
+          </p>
+        </div>
+
+        <HeroFolder />
+      </div>
+    </section>
+
+    <section class="band" id="try">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Try the 1.0 workbench</h2>
+          <p class="section-lead">
+            Explore a sample Downloads folder across all five tools, test Sort presets and the space breakdown, or load names from your own files locally. Browser simulation only—nothing on your disk is modified.
+          </p>
+        </div>
+        <Workbench />
+      </div>
+    </section>
+
+    <section class="band" id="tools">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Five tools built to hold back first</h2>
+          <p class="section-lead">
+            Each view separates what Declutter proposes from what it intentionally refuses to preselect or touch.
+          </p>
+        </div>
+
+        <div class="tool-table" role="table" aria-label="Declutter 1.0 tools">
+          <div class="tool-head" role="row">
+            <span role="columnheader">Tool</span>
+            <span role="columnheader">What it checks</span>
+            <span role="columnheader">What it holds back</span>
+          </div>
+          {TOOLS.map(t => (
+            <div class="tool-row" role="row">
+              <h3 role="rowheader">{t.name}</h3>
+              <p role="cell">{t.does}</p>
+              <p role="cell">{t.holds}</p>
+            </div>
+          ))}
+        </div>
+
+        <div class="additions-strip" aria-label="Additional 1.0 capabilities">
+          {ADDITIONS_V1.map((item, idx) => (
+            <article class:list={['addition-card', { 'is-wide': idx === 0 }]}>
+              <div class="addition-head">
+                <FluentIcon name={item.icon} size={18} />
+                <h3>{item.title}</h3>
+              </div>
+              <p>{item.body}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="safety">
+      <div class="wrap safety-grid">
+        <div class="safety-flow">
+          <h2>Nothing changes until you confirm</h2>
+          <ol class="steps">
+            {STEPS.map(([title, text]) => (
+              <li>
+                <strong>{title}</strong>
+                <span>{text}</span>
+              </li>
+            ))}
+          </ol>
+
+          <div class="safety-notes">
+            <div>
+              <h3>Undo and the Recycle Bin</h3>
+              <p>
+                Removals go to the Windows Recycle Bin on local fixed drives only—USB sticks and network drives are refused. <strong>Undo last sort</strong> restores the files of your most recent sort; items sent to the Bin are restored from the Recycle Bin itself.
+              </p>
+            </div>
+            <div>
+              <h3>Local-only state</h3>
+              <p>
+                Declutter opens no network sockets and sends no telemetry. Settings, presets, pins, and the undo log remain inside <code class="mono">%LOCALAPPDATA%\Declutter</code>.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="boundary-panel" aria-label="Folders and files never touched">
+          <div class="boundary-head">
+            <FluentIcon name="pin" size={18} />
+            <h3>Declutter never enters or changes</h3>
+          </div>
+          <ul class="plain-list">
+            {LEAVES_ALONE.map(item => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <section class="band" id="app">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Inside the Windows 11 app</h2>
+          <p class="section-lead">
+            Built with Rust, Tauri 2, and Fluent Design tokens to follow your Windows light or dark mode automatically.
+          </p>
+        </div>
+        <ScreenViewer />
+      </div>
+    </section>
+
+    <section class="band" id="folders">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Where sorted files go</h2>
+          <p class="section-lead">
+            Standard sort routes loose top-level files into eight folders, plus two built-in image sub-buckets. Or switch to the {PRESETS.slice(1).map(p => p.label).join(', ')} presets to leave unlisted file types untouched.
+          </p>
+        </div>
+        <dl class="folders">
+          {CATEGORIES.map(([name, exts]) => (
+            <div class="folders-row">
+              <dt>{name}</dt>
+              <dd class="mono">
+                {exts.join(' ')}
+                {name === 'Images' && (
+                  <span class="folder-sub">
+                    Sub-folders: Images/Screenshots (Screenshot*, Snip*, Capture*) and Images/Chat (IMG-########-WA####, WhatsApp Image*)
+                  </span>
+                )}
+              </dd>
+            </div>
+          ))}
+          <div class="folders-row">
+            <dt>Other</dt>
+            <dd>Any remaining extension in Standard mode. Shortcuts (.lnk, .url), .ini files, and active downloads stay put.</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="band" id="download">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Download Declutter</h2>
+          <p class="section-lead">
+            Free and open source (MIT) for Windows 10 and 11.<span data-release-date></span>
+          </p>
+        </div>
+
+        <div class="download-layout">
+          <div class="download-stack">
+            <div class="downloads">
+              <div class="download-card">
+                <h3>Setup installer</h3>
+                <p>Installs for your user account only with no UAC prompt. Adds Start menu and Windows Apps entries.</p>
+                <a href={LATEST_SETUP} data-setup-link class="btn btn-primary">
+                  <FluentIcon name="arrowDownload" size={18} />
+                  <span data-setup-label="Declutter-Setup.exe">Declutter-Setup.exe</span>
+                </a>
+              </div>
+
+              <div class="download-card">
+                <h3>Portable archive</h3>
+                <p>Unzip anywhere—including a USB stick—and run Declutter without installing.</p>
+                <a href={LATEST_PORTABLE} data-portable-link class="btn btn-quiet">
+                  <FluentIcon name="arrowDownload" size={18} />
+                  <span data-portable-label="Declutter-portable.zip">Declutter-portable.zip</span>
+                </a>
+              </div>
+            </div>
+
+            <div class="verify-box">
+              <div class="verify-head">
+                <h3>Verify checksum &amp; GitHub build provenance</h3>
+                <button type="button" class="btn-link" data-copy-verify>Copy commands</button>
+              </div>
+              <pre class="mono verify-code" tabindex="0" aria-label="PowerShell checksum and GitHub provenance commands">{VERIFY_CMDS}</pre>
+              <p class="verify-note">
+                Compare against <code class="mono">SHA256SUMS.txt</code> attached to each GitHub release, or verify the workflow attestation from <a href={`${REPO}/actions`}>GitHub Actions</a>.
+              </p>
+            </div>
+          </div>
+
+          <aside class="smartscreen" aria-label="Windows SmartScreen and Smart App Control notice">
+            <div class="smartscreen-head">
+              <FluentIcon name="warning" size={18} />
+              <h3>Windows warnings while unsigned</h3>
+            </div>
+            <p>
+              Declutter 1.0 is not code-signed yet, so <strong>Windows SmartScreen</strong> shows &ldquo;Windows protected your PC&rdquo; with an unknown publisher. Choose <strong>More info</strong>, then <strong>Run anyway</strong>.
+            </p>
+            <p>
+              If <strong>Smart App Control</strong> is enforced on your PC, Windows refuses to start unsigned apps and offers no per-app bypass; Declutter will never ask you to disable Windows security features. Free open-source code signing is planned in the <a href={`${REPO}/blob/main/docs/CODE_SIGNING_POLICY.md`}>code signing policy</a>.
+            </p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="faq">
+      <div class="wrap faq-wrap">
+        <h2>Questions</h2>
+        <div class="faq">
+          {FAQ.map(([q, a]) => (
+            <details>
+              <summary>{q}</summary>
+              <p>{a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <p class="num" data-release-footer>Declutter 1.0 · MIT License · &copy; 2026 w1tneess</p>
+      <ul>
+        <li><a href={REPO}>GitHub</a></li>
+        <li><a href={`${REPO}/releases`}>Releases</a></li>
+        <li><a href={`${REPO}/blob/main/docs/CODE_SIGNING_POLICY.md`}>Code signing policy</a></li>
+        <li><a href={`${REPO}/issues`}>Report a problem</a></li>
+        <li><a href="https://support.advaitachandra.in">Support the developer</a></li>
+        <li><a href={`${REPO}/blob/main/LICENSE`}>License</a></li>
+      </ul>
+    </div>
+  </footer>
+</BaseLayout>

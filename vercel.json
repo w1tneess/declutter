@@ -3,13 +3,7 @@
   "installCommand": "npm --prefix website install",
   "buildCommand": "npm --prefix website run build",
   "outputDirectory": "website/dist",
-  "framework": "vite",
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
-  ],
+  "framework": "astro",
   "headers": [
     {
       "source": "/(.*)",

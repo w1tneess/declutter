@@ -203,98 +203,90 @@ export const SAMPLE_EMPTY = [
 export const TOOLS = [
   {
     name: 'Sort by type',
-    does: 'Moves loose top-level files into Images, Documents, Videos, Audio, Archives, Installers, Code, and Other, or follows a Sort preset. Screenshots and WhatsApp images split into Images/Screenshots and Images/Chat.',
-    holds: 'Shortcuts and .ini files stay put. Active downloads and files touched in the last 24 hours (setting 0 to 72) remain untouched. Name clashes become name (1); nothing is overwritten.',
+    does: 'Routes loose files into 8 folders or presets, with Screenshots and Chat sub-buckets.',
+    holds: 'Shortcuts, .ini files, active downloads, and files touched within 24 h stay put.',
   },
   {
     name: 'Duplicates',
-    does: 'Groups identical content by size, then first and last 64 KB, then SHA-256 hash. Marks the oldest copy as Keep; click Keep this one or press K to pick another.',
-    holds: 'Nothing starts ticked for you, and at least one copy always stays. Shortcuts and .ini files are skipped. Possible re-downloads such as report (1).pdf appear separately and stay unticked.',
+    does: 'Matches identical bytes via size, partial check, and SHA-256; marks oldest as Keep.',
+    holds: 'Nothing starts ticked. One copy always stays; numbered re-downloads stay unticked.',
   },
   {
     name: 'Similar images',
-    does: 'Optional during a scan: compares pictures by perceptual hash to group bursts, crops, edits, and resized copies alongside dimensions and difference scores.',
-    holds: 'Off unless you toggle it on. Nothing is ever ticked for you, and at least one picture in every group must stay. Removals go only to the Recycle Bin.',
+    does: 'Opt-in perceptual hashing groups bursts, crops, and edits with dimension diffs.',
+    holds: 'Off unless enabled. Nothing is preselected, and at least one shot always stays.',
   },
   {
     name: 'Large & old',
-    does: 'Lists files matching both a minimum size (MB) and age (days), largest first (0 turns a filter off). Includes a Where the space goes breakdown by folder and file type.',
-    holds: 'Nothing is ticked for you. Likely leftovers—fully extracted zips beside their folder, old installers in Downloads over 7 days, and dead downloads over 3 days—are flagged, never preselected.',
+    does: 'Lists files meeting MB and age thresholds alongside folder and type space bars.',
+    holds: 'Never preselected. Extracted zips, old installers, and dead downloads are flagged only.',
   },
   {
     name: 'Empty folders',
-    does: 'Finds folders with no real files at any depth. Windows metadata files desktop.ini and Thumbs.db do not count as contents.',
-    holds: 'Deepest nested folders go first, and each is removed to the Windows Recycle Bin rather than erased.',
+    does: 'Surfaces nested folders without real files, ignoring desktop.ini and Thumbs.db.',
+    holds: 'Removes deepest directories first into the Windows Recycle Bin.',
   },
 ];
 
 export const ADDITIONS_V1 = [
   {
     icon: 'arrowSort',
-    title: 'Sort presets & custom rules',
-    body: 'Switch between Standard, Downloads, Photos, and Work, or define your own two-level folder rules. Presets leave extensions they do not mention right where they are.',
+    title: 'Presets & custom rules',
+    body: 'Standard, Downloads, Photos, and Work presets built in, plus two-level custom rules.',
   },
   {
     icon: 'arrowExportLtr',
     title: 'CSV export & space tally',
-    body: 'Export any review list to a formula-safe UTF-8 CSV for Excel, inspect folder and file-type space bars, and track space freed locally on your PC.',
+    body: 'Formula-safe UTF-8 CSV exports and a local record of reclaimed space.',
   },
   {
     icon: 'alert',
-    title: 'Optional weekly reminder',
-    body: 'Off by default. One toggle adds a per-user Windows Task Scheduler check (Mondays at 09:00, no admin rights) that scans and notifies—never moving or removing files.',
+    title: 'Weekly reminder',
+    body: 'Opt-in per-user Monday notification via Task Scheduler. Scan only.',
   },
 ];
 
 export const STEPS = [
-  ['Choose a folder', 'Pick Downloads, Desktop, or Documents, drag a folder onto the window, or browse to one.'],
-  ['Scan in the background', 'Checks stream results per tab with progress and time remaining. Cancel stops a scan at any moment.'],
-  ['Review and filter', 'Filter any list by file name, adjust keepers or pins, or export the preview to CSV. Only visible rows count when acting.'],
-  ['Confirm exact counts', 'A dialog states the exact number of items and where they go before a single file moves or enters the Recycle Bin.'],
+  ['Pick a folder', 'Downloads, Desktop, Documents, drag-and-drop, or browse.'],
+  ['Scan asynchronously', 'Live progress per tab; cancel any check in flight.'],
+  ['Filter & adjust', 'Search names, swap keepers, pin exclusions, or export CSV.'],
+  ['Confirm exact counts', 'Every move or Recycle Bin removal shows exact counts first.'],
 ];
 
 export const LEAVES_ALONE = [
-  'Drive roots (C:\\), your home folder, Windows, Program Files, ProgramData, $Recycle.Bin, and AppData',
-  'Code projects (.git, .svn, .hg, node_modules, .venv, venv, package.json, pyproject.toml, Cargo.toml, *.sln)',
-  'Portable-app subfolders holding both an .exe and a .dll (skipped and listed after the scan)',
+  'Drive roots (C:\\), user home, Windows, Program Files, AppData',
+  'Repos & tooling (.git, node_modules, venv, Cargo.toml, package.json, *.sln)',
+  'Portable-app folders holding both .exe and .dll',
   'Symlinks, junctions, hidden files, and hidden folders',
-  'Active downloads (.crdownload, .part, .tmp, .download, .opdownload, .!qB) and files modified in the last 5 minutes',
-  'OneDrive online-only placeholders—never hashed or moved, so nothing downloads',
-  'Any folder or file you pin under Never touch',
+  'Active downloads (.crdownload, .part, .tmp) and edits under 5 min old',
+  'OneDrive online-only placeholders (never read, hashed, or downloaded)',
+  'Any path you pin under Never touch',
 ];
 
 export const FAQ = [
   [
-    'Can Declutter permanently destroy my files?',
-    'Removals go to the Windows Recycle Bin on local fixed drives, where you can restore them. On USB sticks and network shares removals are refused because those drives may have no Recycle Bin.',
+    'Can Declutter permanently destroy files?',
+    'No. Removals go to the Windows Recycle Bin on local fixed drives only; USB sticks and network drives are refused.',
   ],
   [
     'How does Undo work?',
-    'Declutter logs the moves of your most recent sort in %LOCALAPPDATA%\\Declutter. Undo last sort puts those files back and removes the empty folders it created, skipping and reporting any file modified since. Undo covers the last sort only; restore removed items from the Windows Recycle Bin.',
-  ],
-  [
-    'What if a file with the same name already exists?',
-    'Declutter never overwrites an existing file. If a destination name is taken, the moved file gets a counter such as photo (1).jpg.',
-  ],
-  [
-    'Does it download my OneDrive online-only files?',
-    'No. Online-only cloud placeholders are skipped before reading, hashing, or moving, so OneDrive does not pull them down.',
+    'Undo last sort reverses your most recent sort using the local log in %LOCALAPPDATA%\\Declutter (skipping modified files). Removed items restore from the Windows Recycle Bin.',
   ],
   [
     'How do Duplicates and Similar images differ?',
-    'Duplicates finds byte-identical files (same size, same first and last 64 KB, then SHA-256 hash) and marks the oldest copy as Keep. Similar images is optional per scan and uses perceptual hashing to group crops, bursts, and resized edits—never preselecting anything.',
+    'Duplicates matches identical SHA-256 hashes and keeps the oldest copy. Similar images is opt-in perceptual hashing for bursts and crops, with nothing preselected.',
   ],
   [
-    'What are likely leftovers and possible re-downloads?',
-    'Large & old marks likely leftovers: zips whose entire contents already sit in an adjacent same-named folder, installers in Downloads older than 7 days, and .crdownload/.part files untouched for 3 days. Duplicates lists numbered siblings like report (1).pdf within 2% size under Possible re-downloads. Neither group is ever ticked for you.',
+    'What about OneDrive placeholders and name clashes?',
+    'Online-only OneDrive files are skipped before reading. Destination name collisions become photo (1).jpg without overwriting.',
   ],
   [
-    'Why do SmartScreen and Smart App Control warn about the installer?',
-    'Declutter 1.0 is not code-signed yet. SmartScreen warns "Unknown publisher"—click More info, then Run anyway. If Windows Smart App Control is in enforcement mode, Windows blocks unsigned builds with no per-app override, and Declutter will not ask you to disable it. Signed releases are planned.',
+    'Why do SmartScreen and Smart App Control warn?',
+    'Declutter 1.0 is unsigned. SmartScreen prompts "Unknown publisher" (choose More info, then Run anyway). Smart App Control in enforcement mode blocks unsigned builds with no per-app override.',
   ],
   [
-    'Does the app use the internet or need administrator rights?',
-    'No. The desktop app makes zero network calls, stores settings locally in %LOCALAPPDATA%\\Declutter, and installs per-user with no UAC prompt. Only this website queries the public GitHub Releases API to display the latest version and file sizes.',
+    'Does the app connect online or need admin rights?',
+    'No. The desktop app makes zero network calls and installs per-user with no UAC prompt. Only this site fetches latest release numbers from GitHub.',
   ],
 ];
 

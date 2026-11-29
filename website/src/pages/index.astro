@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import Hero from '../components/Hero.astro';
+import AppMark from '../components/AppMark.astro';
 import Workbench from '../components/Workbench.astro';
 import ScreenViewer from '../components/ScreenViewer.astro';
 import FluentIcon from '../components/FluentIcon.astro';
@@ -22,9 +23,9 @@ const LATEST_PORTABLE = `${REPO}/releases/latest/download/Declutter-portable.zip
 
 const SPEC_READOUT = [
   ['5', 'Scan tools'],
-  ['3', 'Built-in presets'],
-  ['0', 'Files pre-ticked in destructive views'],
-  ['0', 'Network calls made by the desktop app'],
+  ['3', 'Presets'],
+  ['0', 'Pre-ticked removals'],
+  ['0', 'Network calls'],
 ];
 ---
 
@@ -37,14 +38,10 @@ const SPEC_READOUT = [
     <section class="band band-chapter" id="try">
       <div class="wrap">
         <div class="chapter-split" data-reveal>
-          <div class="chapter-lead-col">
-            <h2 class="display-h2">Try the 1.0 workbench</h2>
-          </div>
-          <div class="chapter-meta-col">
-            <p class="section-lead">
-              Explore a sample Downloads folder across all five tools, switch Sort presets and the space breakdown, or load names from your own files locally. Browser simulation only—nothing on your disk is modified.
-            </p>
-          </div>
+          <h2 class="display-h2">Try it live</h2>
+          <p class="section-lead">
+            Browser sandbox with sample files or your own local filenames. Nothing touches disk.
+          </p>
         </div>
         <div class="chapter-stage" data-reveal>
           <Workbench />
@@ -55,11 +52,11 @@ const SPEC_READOUT = [
     <section class="band band-index" id="tools">
       <div class="wrap tools-layout">
         <aside class="tools-rail" data-reveal>
-          <h2 class="display-h2">Five tools built to hold back first</h2>
+          <h2 class="display-h2">Five restrained tools</h2>
           <p class="section-lead">
-            Every view separates what Declutter proposes from what it intentionally refuses to preselect or touch.
+            Every view separates proposed cleanup from what stays untouched by default.
           </p>
-          <dl class="spec-grid" aria-label="Declutter 1.0 summary numbers">
+          <dl class="spec-grid" aria-label="Declutter 1.0 key specs">
             {SPEC_READOUT.map(([num, label]) => (
               <div class="spec-cell">
                 <dt class="spec-num num">{num}</dt>
@@ -73,8 +70,8 @@ const SPEC_READOUT = [
           <div class="tool-ledger" role="table" aria-label="Declutter 1.0 tools" data-reveal>
             <div class="tool-head" role="row">
               <span role="columnheader">Tool</span>
-              <span role="columnheader">What it checks</span>
-              <span role="columnheader">What it holds back</span>
+              <span role="columnheader">Finds</span>
+              <span role="columnheader">Default guard</span>
             </div>
             {TOOLS.map((t, i) => (
               <div class="tool-row" role="row">
@@ -88,23 +85,14 @@ const SPEC_READOUT = [
             ))}
           </div>
 
-          <div class="bento-v1" aria-label="Additional 1.0 capabilities" data-reveal>
+          <div class="bento-v1" aria-label="Additional 1.0 features" data-reveal>
             {ADDITIONS_V1.map((item, idx) => (
               <article class:list={['bento-card', { 'is-featured': idx === 0 }]}>
                 <div class="bento-head">
-                  <span class="bento-icon">
-                    <FluentIcon name={item.icon} size={18} />
-                  </span>
+                  <FluentIcon name={item.icon} size={17} />
                   <h3>{item.title}</h3>
                 </div>
                 <p>{item.body}</p>
-                {idx === 0 && (
-                  <div class="preset-chips mono" aria-label="Built-in preset names">
-                    {PRESETS.map(p => (
-                      <span class="preset-chip">{p.label}</span>
-                    ))}
-                  </div>
-                )}
               </article>
             ))}
           </div>
@@ -115,7 +103,7 @@ const SPEC_READOUT = [
     <section class="band band-contrast" id="safety">
       <div class="wrap safety-grid">
         <div class="safety-flow" data-reveal>
-          <h2 class="display-h2">Nothing changes until you confirm</h2>
+          <h2 class="display-h2">Built to hold back</h2>
           <ol class="steps">
             {STEPS.map(([title, text], idx) => (
               <li class="step-item">
@@ -128,34 +116,21 @@ const SPEC_READOUT = [
             ))}
           </ol>
 
-          <div class="safety-notes">
-            <div class="safety-note-card">
-              <h3>Undo and the Recycle Bin</h3>
-              <p>
-                Removals go to the Windows Recycle Bin on local fixed drives only—USB sticks and network drives are refused. <strong>Undo last sort</strong> restores the files of your most recent sort; items sent to the Bin are restored from the Recycle Bin itself.
-              </p>
-            </div>
-            <div class="safety-note-card">
-              <h3>Local-only state</h3>
-              <p>
-                Declutter opens no network sockets and sends no telemetry. Settings, presets, pins, and the undo log remain inside <code class="mono">%LOCALAPPDATA%\Declutter</code>.
-              </p>
-            </div>
-          </div>
+          <p class="safety-meta mono">
+            Recycle Bin on local fixed drives · Undo last sort · State in %LOCALAPPDATA%\Declutter
+          </p>
         </div>
 
-        <aside class="boundary-panel bezel-outer-dark" aria-label="Folders and files never touched" data-reveal>
-          <div class="boundary-inner">
-            <div class="boundary-head">
-              <FluentIcon name="pin" size={18} />
-              <h3>Declutter never enters or changes</h3>
-            </div>
-            <ul class="plain-list">
-              {LEAVES_ALONE.map(item => (
-                <li>{item}</li>
-              ))}
-            </ul>
+        <aside class="boundary-panel" aria-label="Never entered or changed" data-reveal>
+          <div class="boundary-head">
+            <FluentIcon name="pin" size={17} />
+            <h3>Never enters or changes</h3>
           </div>
+          <ul class="plain-list">
+            {LEAVES_ALONE.map(item => (
+              <li>{item}</li>
+            ))}
+          </ul>
         </aside>
       </div>
     </section>
@@ -163,14 +138,10 @@ const SPEC_READOUT = [
     <section class="band band-gallery" id="app">
       <div class="wrap">
         <div class="chapter-split" data-reveal>
-          <div class="chapter-lead-col">
-            <h2 class="display-h2">Inside the Windows 11 app</h2>
-          </div>
-          <div class="chapter-meta-col">
-            <p class="section-lead">
-              Built with Rust, Tauri 2, and Fluent Design tokens to follow your Windows light or dark theme automatically.
-            </p>
-          </div>
+          <h2 class="display-h2">Inside Windows 11</h2>
+          <p class="section-lead">
+            Rust, Tauri 2, and Fluent tokens following your light or dark theme.
+          </p>
         </div>
         <div class="chapter-stage" data-reveal>
           <ScreenViewer />
@@ -181,14 +152,10 @@ const SPEC_READOUT = [
     <section class="band band-specimen" id="folders">
       <div class="wrap">
         <div class="chapter-split" data-reveal>
-          <div class="chapter-lead-col">
-            <h2 class="display-h2">Where sorted files go</h2>
-          </div>
-          <div class="chapter-meta-col">
-            <p class="section-lead">
-              Standard sort routes loose top-level files into eight folders, plus two built-in image sub-buckets. Or switch to the {PRESETS.slice(1).map(p => p.label).join(', ')} presets to leave unlisted file types untouched.
-            </p>
-          </div>
+          <h2 class="display-h2">Folder map</h2>
+          <p class="section-lead">
+            Eight default folders (plus {PRESETS.slice(1).map(p => p.label).join(', ')} focused presets).
+          </p>
         </div>
 
         <div class="specimen-grid" data-reveal>
@@ -196,12 +163,12 @@ const SPEC_READOUT = [
             <article class:list={['specimen-card', { 'is-images': name === 'Images' }]}>
               <header class="specimen-head">
                 <h3 class="mono">{name}/</h3>
-                <span class="specimen-count num">{exts.length} types</span>
+                <span class="specimen-count num">{exts.length}</span>
               </header>
               <p class="specimen-exts mono">{exts.join(' ')}</p>
               {name === 'Images' && (
-                <p class="specimen-sub">
-                  Sub-folders: <code class="mono">Images/Screenshots</code> (Screenshot*, Snip*, Capture*) and <code class="mono">Images/Chat</code> (IMG-########-WA####, WhatsApp Image*)
+                <p class="specimen-sub mono">
+                  Sub-folders: Images/Screenshots · Images/Chat
                 </p>
               )}
             </article>
@@ -212,7 +179,7 @@ const SPEC_READOUT = [
               <span class="specimen-count">Fallback</span>
             </header>
             <p class="specimen-exts">
-              Any remaining extension in Standard mode. Shortcuts (.lnk, .url), .ini files, and active downloads stay put.
+              Unlisted extensions in Standard mode. Shortcuts (.lnk, .url), .ini, and active downloads stay put.
             </p>
           </article>
         </div>
@@ -222,14 +189,10 @@ const SPEC_READOUT = [
     <section class="band band-download" id="download">
       <div class="wrap">
         <div class="chapter-split" data-reveal>
-          <div class="chapter-lead-col">
-            <h2 class="display-h2">Download Declutter</h2>
-          </div>
-          <div class="chapter-meta-col">
-            <p class="section-lead">
-              Free and open source (MIT) for Windows 10 and 11.<span data-release-date></span>
-            </p>
-          </div>
+          <h2 class="display-h2">Download</h2>
+          <p class="section-lead">
+            MIT licensed for Windows 10 and 11.<span data-release-date></span>
+          </p>
         </div>
 
         <div class="download-layout" data-reveal>
@@ -238,9 +201,9 @@ const SPEC_READOUT = [
               <div class="download-card is-primary-card">
                 <div class="download-card-head">
                   <h3>Setup installer</h3>
-                  <span class="tag tag-accent">Recommended</span>
+                  <span class="tag">Per-user</span>
                 </div>
-                <p>Installs for your user account only with no UAC prompt. Adds Start menu and Windows Apps entries.</p>
+                <p>No admin prompt. Adds Start menu entry.</p>
                 <a href={LATEST_SETUP} data-setup-link class="btn btn-primary">
                   <FluentIcon name="arrowDownload" size={18} />
                   <span data-setup-label="Declutter-Setup.exe">Declutter-Setup.exe</span>
@@ -249,10 +212,10 @@ const SPEC_READOUT = [
 
               <div class="download-card">
                 <div class="download-card-head">
-                  <h3>Portable archive</h3>
-                  <span class="tag">Zero install</span>
+                  <h3>Portable ZIP</h3>
+                  <span class="tag">Standalone</span>
                 </div>
-                <p>Unzip anywhere—including a USB stick—and run Declutter without installing.</p>
+                <p>Unzip anywhere and run without installing.</p>
                 <a href={LATEST_PORTABLE} data-portable-link class="btn btn-quiet">
                   <FluentIcon name="arrowDownload" size={18} />
                   <span data-portable-label="Declutter-portable.zip">Declutter-portable.zip</span>
@@ -262,26 +225,23 @@ const SPEC_READOUT = [
 
             <div class="verify-box">
               <div class="verify-head">
-                <h3>Verify checksum &amp; GitHub build provenance</h3>
+                <h3>Checksum &amp; provenance</h3>
                 <button type="button" class="btn-link" data-copy-verify>Copy commands</button>
               </div>
               <pre class="mono verify-code" tabindex="0" aria-label="PowerShell checksum and GitHub provenance commands">{VERIFY_CMDS}</pre>
-              <p class="verify-note">
-                Compare against <code class="mono">SHA256SUMS.txt</code> attached to each GitHub release, or verify the workflow attestation from <a href={`${REPO}/actions`}>GitHub Actions</a>.
-              </p>
             </div>
           </div>
 
           <aside class="smartscreen" aria-label="Windows SmartScreen and Smart App Control notice">
             <div class="smartscreen-head">
               <FluentIcon name="warning" size={18} />
-              <h3>Windows warnings while unsigned</h3>
+              <h3>Unsigned build notices</h3>
             </div>
             <p>
-              Declutter 1.0 is not code-signed yet, so <strong>Windows SmartScreen</strong> shows &ldquo;Windows protected your PC&rdquo; with an unknown publisher. Choose <strong>More info</strong>, then <strong>Run anyway</strong>.
+              <strong>Windows SmartScreen</strong> prompts &ldquo;Unknown publisher&rdquo;—choose <strong>More info</strong>, then <strong>Run anyway</strong>.
             </p>
             <p>
-              If <strong>Smart App Control</strong> is enforced on your PC, Windows refuses to start unsigned apps and offers no per-app bypass; Declutter will never ask you to disable Windows security features. Free open-source code signing is planned in the <a href={`${REPO}/blob/main/docs/CODE_SIGNING_POLICY.md`}>code signing policy</a>.
+              <strong>Smart App Control</strong> in enforcement mode blocks unsigned builds with no override. Planned signing details live in the <a href={`${REPO}/blob/main/docs/CODE_SIGNING_POLICY.md`}>code signing policy</a>.
             </p>
           </aside>
         </div>
@@ -292,9 +252,6 @@ const SPEC_READOUT = [
       <div class="wrap faq-layout">
         <div class="faq-rail" data-reveal>
           <h2 class="display-h2">Questions</h2>
-          <p class="section-lead">
-            Exact behavior for safety boundaries, Recycle Bin recovery, cloud files, and unsigned builds.
-          </p>
         </div>
         <div class="faq" data-reveal>
           {FAQ.map(([q, a]) => (
@@ -312,16 +269,19 @@ const SPEC_READOUT = [
     <div class="wrap footer-shell">
       <div class="footer-top">
         <div class="footer-brand-lockup">
-          <span class="footer-wordmark">Declutter</span>
-          <p class="footer-tagline">Inspect first, move once. Windows 10 &amp; 11.</p>
+          <div class="footer-mark-row">
+            <AppMark size={32} />
+            <span class="footer-wordmark">Declutter</span>
+          </div>
+          <p class="footer-tagline">Preview every change first. Windows 10 &amp; 11.</p>
         </div>
         <ul class="footer-links">
           <li><a href={REPO}>GitHub</a></li>
           <li><a href={`${REPO}/releases`}>Releases</a></li>
-          <li><a href={`${REPO}/blob/main/docs/CODE_SIGNING_POLICY.md`}>Code signing policy</a></li>
-          <li><a href={`${REPO}/issues`}>Report a problem</a></li>
-          <li><a href="https://support.advaitachandra.in">Support the developer</a></li>
-          <li><a href={`${REPO}/blob/main/LICENSE`}>License</a></li>
+          <li><a href={`${REPO}/blob/main/docs/CODE_SIGNING_POLICY.md`}>Code signing</a></li>
+          <li><a href={`${REPO}/issues`}>Issues</a></li>
+          <li><a href="https://support.advaitachandra.in">Sponsor</a></li>
+          <li><a href={`${REPO}/blob/main/LICENSE`}>MIT License</a></li>
         </ul>
       </div>
       <div class="footer-bottom">

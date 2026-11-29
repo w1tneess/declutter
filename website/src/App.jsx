@@ -51,7 +51,7 @@ const FAQ = [
   ['Does it download my OneDrive online-only files?', 'No. Online-only placeholders are never read, moved or removed, so nothing is downloaded. Other cloud drives are not supported.'],
   ['How are duplicates found?', 'By content, not by name. Files must have the same size, the same first and last 64 KB, and then the same SHA-256 hash. The oldest copy is kept by default and at least one copy always remains.'],
   ['What are likely leftovers and possible re-downloads?', 'Large & old marks likely leftovers: zips already unpacked next to them, installers over 7 days old in Downloads, and unfinished downloads over 3 days old. Duplicates lists possible re-downloads such as report (1).pdf. Neither is ever ticked for you.'],
-  ['Where does Declutter keep its data?', 'Settings and the undo log are in %LOCALAPPDATA%\\Declutter. The installer adds a Start menu entry and an uninstall entry for your account. A right-click "Tidy with Declutter" folder entry is added only if you tick that option.'],
+  ['Where does Declutter keep its data?', 'Settings and the undo log are in %LOCALAPPDATA%\\Declutter. The installer adds a Start menu entry and an uninstall entry for your account.'],
   ['Does the app use the internet?', 'No. The app makes no network connections and has no telemetry. This website makes one request, to GitHub, to show the latest release.'],
   ['Does it need administrator rights?', 'No. It installs for your account only, with no UAC prompt.'],
   ['Does it work on USB drives and network folders?', 'You can scan and sort there. Removing files is refused on those drives.'],
@@ -109,7 +109,7 @@ export default function App() {
                 <a href={REPO} className="btn btn-quiet btn-large">View source</a>
               </div>
               <p className="hero-fine">
-                {release.version ? `Version ${release.version}. ` : ''}Free and open source (MIT) for Windows 10 and 11. The app is not code-signed, so Windows SmartScreen shows &ldquo;Unknown publisher&rdquo;: choose <strong>More info</strong>, then <strong>Run anyway</strong>.
+                {release.version ? `Version ${release.version}. ` : ''}Free and open source (MIT) for Windows 10 and 11. The app is not code-signed yet, so Windows SmartScreen shows &ldquo;Unknown publisher&rdquo;: choose <strong>More info</strong>, then <strong>Run anyway</strong>. With Smart App Control on, Windows will not start it.
               </p>
             </div>
             <HeroFolder />
@@ -237,7 +237,7 @@ export default function App() {
               </div>
             </div>
             <p className="smartscreen">
-              <strong>Windows may warn you the first time.</strong> Declutter is not code-signed, so SmartScreen shows &ldquo;Windows protected your PC&rdquo; and an unknown publisher. Choose <strong>More info</strong>, then <strong>Run anyway</strong>. The files are built in public on GitHub Actions and attached to the release, and the source and build scripts are in the <a href={REPO}>repository</a>.
+              <strong>Windows may warn you the first time.</strong> Declutter is not code-signed, so SmartScreen shows &ldquo;Windows protected your PC&rdquo; and an unknown publisher. Choose <strong>More info</strong>, then <strong>Run anyway</strong>. If <strong>Smart App Control</strong> is on, Windows refuses to start unsigned apps and has no per-app override; Declutter will not ask you to turn that protection off. Signed releases are planned. The files are built in public on GitHub Actions and attached to the release, and the source and build scripts are in the <a href={REPO}>repository</a>.
             </p>
           </div>
         </section>

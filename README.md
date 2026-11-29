@@ -76,8 +76,8 @@ npm run dev       # browser preview with the mock API
 Release builds come from `.github/workflows/release-v1.yml`, which fires only on `v1.*` tags (`v0.*` tags build the Python app with `release.yml`); see [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md) and the perf targets in [`docs/PERF.md`](docs/PERF.md).
 
 ## Known limitations
-- The `.exe` is unsigned, so Windows SmartScreen shows "Unknown publisher" (More info, then Run anyway).
-- Antivirus may occasionally flag PyInstaller builds.
+- The app is unsigned, so Windows SmartScreen shows "Unknown publisher" (More info, then Run anyway), and Smart App Control refuses to start it.
+- Antivirus may occasionally flag the v0.2.x PyInstaller builds.
 - Items sent to the Recycle Bin are restored from the Bin, not through the app's Undo.
 
 ## Support

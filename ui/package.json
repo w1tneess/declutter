@@ -13,7 +13,7 @@
     "e2e": "npm run build && playwright test"
   },
   "dependencies": {
-    "@tanstack/react-virtual": "3.14.21",
+    "@tanstack/react-virtual": "3.14.28",
     "@tauri-apps/api": "2.12.4",
     "@tauri-apps/plugin-dialog": "2.8.4",
     "react": "19.2.9",

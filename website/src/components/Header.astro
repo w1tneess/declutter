@@ -1,0 +1,67 @@
+---
+import AppMark from './AppMark.astro';
+import FluentIcon from './FluentIcon.astro';
+import { NAV_ITEMS } from '../lib/data.js';
+---
+
+<header class="site-nav" data-site-nav>
+  <div class="wrap nav-row">
+    <div class="brand-group">
+      <a href="/#top" class="brand" aria-label="Declutter, back to top">
+        <AppMark size={26} />
+        <span class="brand-name">Declutter</span>
+      </a>
+      <span class="brand-ver mono">1.0</span>
+    </div>
+
+    <nav class="nav-desktop" aria-label="Primary navigation">
+      <ul class="nav-links">
+        {NAV_ITEMS.filter(([href]) => href !== '#download').map(([href, label]) => (
+          <li>
+            <a href={`/${href}`} class="nav-link draw">{label}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="nav-controls">
+      <button
+        type="button"
+        class="theme-btn"
+        data-theme-toggle
+        aria-label="Color theme: System. Click to switch"
+      >
+        <FluentIcon name="darkTheme" size={16} />
+        <span data-theme-label>System</span>
+      </button>
+
+      <a href="/#download" class="btn btn-quiet btn-sm nav-cta">
+        <FluentIcon name="arrowDownload" size={15} />
+        <span>Download</span>
+      </a>
+
+      <button
+        type="button"
+        class="nav-toggle"
+        data-nav-toggle
+        aria-expanded="false"
+        aria-controls="mobile-nav"
+        aria-label="Open navigation menu"
+      >
+        <FluentIcon name="menu" size={18} />
+      </button>
+    </div>
+  </div>
+
+  <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile navigation" hidden>
+    <div class="wrap">
+      <ul>
+        {NAV_ITEMS.map(([href, label]) => (
+          <li>
+            <a href={`/${href}`}>{label}</a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </nav>
+</header>

@@ -1,0 +1,70 @@
+---
+import FluentIcon from './FluentIcon.astro';
+import { PRESETS, SAMPLE_FILES, formatSize, plan } from '../lib/data.js';
+
+const rows = SAMPLE_FILES.map(f => ({ ...f, ...plan(f, 'standard') }));
+const toSort = rows.filter(f => f.dest).length;
+---
+
+<figure
+  class="win-dock bezel-outer"
+  data-hero-folder
+  aria-label="Interactive Downloads folder preview showing Declutter 1.0 dry-run presets"
+>
+  <div class="win-preview bezel-inner">
+    <div class="win-dock-grid">
+      <div class="win-dock-rail">
+        <div class="win-titlebar">
+          <span class="win-folder-icon">
+            <FluentIcon name="folderFilled" size={18} />
+          </span>
+          <div class="win-path-group">
+            <span class="win-path mono">C:\Users\Alex\Downloads</span>
+            <span class="win-count num">{SAMPLE_FILES.length} items scanned</span>
+          </div>
+        </div>
+
+        <div class="win-presets-block">
+          <span class="win-presets-label" id="hf-preset-lbl">Sort preset</span>
+          <div class="win-presets" role="group" aria-labelledby="hf-preset-lbl">
+            {PRESETS.map(p => (
+              <button
+                type="button"
+                class:list={['preset-pill', { 'is-active': p.id === 'standard' }]}
+                data-hf-preset={p.id}
+                aria-pressed={p.id === 'standard' ? 'true' : 'false'}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <figcaption class="win-foot">
+          <p class="win-summary num" data-hf-summary>{toSort} files ready to sort</p>
+          <button type="button" class="btn btn-quiet btn-sm win-toggle-btn" data-hf-toggle>
+            Preview sort
+          </button>
+        </figcaption>
+      </div>
+
+      <div class="win-dock-stream">
+        <div class="win-stream-head" aria-hidden="true">
+          <span>Sample item</span>
+          <span>Proposed destination or guard</span>
+        </div>
+        <ul class="win-list" data-hf-list aria-live="polite" tabindex="0" aria-label="Sample folder items">
+          {rows.map(f => (
+            <li class="win-row" data-hf-name={f.name}>
+              <span class="win-glyph is-file">
+                <FluentIcon name="document" size={16} />
+              </span>
+              <span class="win-name mono">{f.name}</span>
+              <span class="win-meta">{formatSize(f.mb)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </div>
+</figure>

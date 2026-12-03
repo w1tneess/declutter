@@ -1,0 +1,293 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import Hero from '../components/Hero.astro';
+import AppMark from '../components/AppMark.astro';
+import Workbench from '../components/Workbench.astro';
+import ScreenViewer from '../components/ScreenViewer.astro';
+import FluentIcon from '../components/FluentIcon.astro';
+import {
+  ADDITIONS_V1,
+  CATEGORIES,
+  FAQ,
+  LEAVES_ALONE,
+  PRESETS,
+  REPO,
+  STEPS,
+  TOOLS,
+  VERIFY_CMDS,
+} from '../lib/data.js';
+
+const LATEST_SETUP = `${REPO}/releases/latest/download/Declutter-Setup.exe`;
+const LATEST_PORTABLE = `${REPO}/releases/latest/download/Declutter-portable.zip`;
+
+const SPEC_READOUT = [
+  ['5', 'Scan tools'],
+  ['3', 'Presets'],
+  ['0', 'Pre-ticked removals'],
+  ['0', 'Network calls'],
+];
+---
+
+<BaseLayout>
+  <Header />
+
+  <main id="main">
+    <Hero />
+
+    <section class="band band-chapter" id="try">
+      <div class="wrap">
+        <div class="chapter-split" data-reveal>
+          <h2 class="display-h2">Try it live</h2>
+          <p class="section-lead">
+            Browser sandbox with sample files or your own local filenames. Nothing touches disk.
+          </p>
+        </div>
+        <div class="chapter-stage" data-reveal>
+          <Workbench />
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-index" id="tools">
+      <div class="wrap tools-layout">
+        <aside class="tools-rail" data-reveal>
+          <h2 class="display-h2">Five restrained tools</h2>
+          <p class="section-lead">
+            Every view separates proposed cleanup from what stays untouched by default.
+          </p>
+          <dl class="spec-grid" aria-label="Declutter 1.0 key specs">
+            {SPEC_READOUT.map(([num, label]) => (
+              <div class="spec-cell">
+                <dt class="spec-num num">{num}</dt>
+                <dd class="spec-label">{label}</dd>
+              </div>
+            ))}
+          </dl>
+        </aside>
+
+        <div class="tools-main">
+          <div class="tool-ledger" role="table" aria-label="Declutter 1.0 tools" data-reveal>
+            <div class="tool-head" role="row">
+              <span role="columnheader">Tool</span>
+              <span role="columnheader">Finds</span>
+              <span role="columnheader">Default guard</span>
+            </div>
+            {TOOLS.map((t, i) => (
+              <div class="tool-row" role="row">
+                <div class="tool-title-cell" role="rowheader">
+                  <span class="tool-index mono num">0{i + 1}</span>
+                  <h3>{t.name}</h3>
+                </div>
+                <p role="cell" class="tool-does">{t.does}</p>
+                <p role="cell" class="tool-holds">{t.holds}</p>
+              </div>
+            ))}
+          </div>
+
+          <div class="bento-v1" aria-label="Additional 1.0 features" data-reveal>
+            {ADDITIONS_V1.map((item, idx) => (
+              <article class:list={['bento-card', { 'is-featured': idx === 0 }]}>
+                <div class="bento-head">
+                  <FluentIcon name={item.icon} size={17} />
+                  <h3>{item.title}</h3>
+                </div>
+                <p>{item.body}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-contrast" id="safety">
+      <div class="wrap safety-grid">
+        <div class="safety-flow" data-reveal>
+          <h2 class="display-h2">Built to hold back</h2>
+          <ol class="steps">
+            {STEPS.map(([title, text], idx) => (
+              <li class="step-item">
+                <span class="step-num mono num" aria-hidden="true">0{idx + 1}</span>
+                <div class="step-copy">
+                  <strong>{title}</strong>
+                  <span>{text}</span>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <p class="safety-meta mono">
+            Recycle Bin on local fixed drives · Undo last sort · State in %LOCALAPPDATA%\Declutter
+          </p>
+        </div>
+
+        <aside class="boundary-panel" aria-label="Never entered or changed" data-reveal>
+          <div class="boundary-head">
+            <FluentIcon name="pin" size={17} />
+            <h3>Never enters or changes</h3>
+          </div>
+          <ul class="plain-list">
+            {LEAVES_ALONE.map(item => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <section class="band band-gallery" id="app">
+      <div class="wrap">
+        <div class="chapter-split" data-reveal>
+          <h2 class="display-h2">Inside Windows 11</h2>
+          <p class="section-lead">
+            Rust, Tauri 2, and Fluent tokens following your light or dark theme.
+          </p>
+        </div>
+        <div class="chapter-stage" data-reveal>
+          <ScreenViewer />
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-specimen" id="folders">
+      <div class="wrap">
+        <div class="chapter-split" data-reveal>
+          <h2 class="display-h2">Folder map</h2>
+          <p class="section-lead">
+            Eight default folders (plus {PRESETS.slice(1).map(p => p.label).join(', ')} focused presets).
+          </p>
+        </div>
+
+        <div class="specimen-grid" data-reveal>
+          {CATEGORIES.map(([name, exts]) => (
+            <article class:list={['specimen-card', { 'is-images': name === 'Images' }]}>
+              <header class="specimen-head">
+                <h3 class="mono">{name}/</h3>
+                <span class="specimen-count num">{exts.length}</span>
+              </header>
+              <p class="specimen-exts mono">{exts.join(' ')}</p>
+              {name === 'Images' && (
+                <p class="specimen-sub mono">
+                  Sub-folders: Images/Screenshots · Images/Chat
+                </p>
+              )}
+            </article>
+          ))}
+          <article class="specimen-card is-other">
+            <header class="specimen-head">
+              <h3 class="mono">Other/</h3>
+              <span class="specimen-count">Fallback</span>
+            </header>
+            <p class="specimen-exts">
+              Unlisted extensions in Standard mode. Shortcuts (.lnk, .url), .ini, and active downloads stay put.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-download" id="download">
+      <div class="wrap">
+        <div class="chapter-split" data-reveal>
+          <h2 class="display-h2">Download</h2>
+          <p class="section-lead">
+            MIT licensed for Windows 10 and 11.<span data-release-date></span>
+          </p>
+        </div>
+
+        <div class="download-layout" data-reveal>
+          <div class="download-stack">
+            <div class="downloads">
+              <div class="download-card is-primary-card">
+                <div class="download-card-head">
+                  <h3>Setup installer</h3>
+                  <span class="tag">Per-user</span>
+                </div>
+                <p>No admin prompt. Adds Start menu entry.</p>
+                <a href={LATEST_SETUP} data-setup-link class="btn btn-primary">
+                  <FluentIcon name="arrowDownload" size={18} />
+                  <span data-setup-label="Declutter-Setup.exe">Declutter-Setup.exe</span>
+                </a>
+              </div>
+
+              <div class="download-card">
+                <div class="download-card-head">
+                  <h3>Portable ZIP</h3>
+                  <span class="tag">Standalone</span>
+                </div>
+                <p>Unzip anywhere and run without installing.</p>
+                <a href={LATEST_PORTABLE} data-portable-link class="btn btn-quiet">
+                  <FluentIcon name="arrowDownload" size={18} />
+                  <span data-portable-label="Declutter-portable.zip">Declutter-portable.zip</span>
+                </a>
+              </div>
+            </div>
+
+            <div class="verify-box">
+              <div class="verify-head">
+                <h3>Checksum &amp; provenance</h3>
+                <button type="button" class="btn-link" data-copy-verify>Copy commands</button>
+              </div>
+              <pre class="mono verify-code" tabindex="0" aria-label="PowerShell checksum and GitHub provenance commands">{VERIFY_CMDS}</pre>
+            </div>
+          </div>
+
+          <aside class="smartscreen" aria-label="Windows SmartScreen and Smart App Control notice">
+            <div class="smartscreen-head">
+              <FluentIcon name="warning" size={18} />
+              <h3>Unsigned build notices</h3>
+            </div>
+            <p>
+              <strong>Windows SmartScreen</strong> prompts &ldquo;Unknown publisher&rdquo;—choose <strong>More info</strong>, then <strong>Run anyway</strong>.
+            </p>
+            <p>
+              <strong>Smart App Control</strong> in enforcement mode blocks unsigned builds with no override. Planned signing details live in the <a href={`${REPO}/blob/main/docs/CODE_SIGNING_POLICY.md`}>code signing policy</a>.
+            </p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-faq" id="faq">
+      <div class="wrap faq-layout">
+        <div class="faq-rail" data-reveal>
+          <h2 class="display-h2">Questions</h2>
+        </div>
+        <div class="faq" data-reveal>
+          {FAQ.map(([q, a]) => (
+            <details>
+              <summary>{q}</summary>
+              <p>{a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-shell">
+      <div class="footer-top">
+        <div class="footer-brand-lockup">
+          <div class="footer-mark-row">
+            <AppMark size={32} />
+            <span class="footer-wordmark">Declutter</span>
+          </div>
+          <p class="footer-tagline">Preview every change first. Windows 10 &amp; 11.</p>
+        </div>
+        <ul class="footer-links">
+          <li><a href={REPO}>GitHub</a></li>
+          <li><a href={`${REPO}/releases`}>Releases</a></li>
+          <li><a href={`${REPO}/blob/main/docs/CODE_SIGNING_POLICY.md`}>Code signing</a></li>
+          <li><a href={`${REPO}/issues`}>Issues</a></li>
+          <li><a href="https://support.advaitachandra.in">Sponsor</a></li>
+          <li><a href={`${REPO}/blob/main/LICENSE`}>MIT License</a></li>
+        </ul>
+      </div>
+      <div class="footer-bottom">
+        <p class="num mono" data-release-footer>Declutter 1.0 · MIT License · &copy; 2026 w1tneess</p>
+        <p class="footer-local mono">Zero telemetry · Zero third-party scripts</p>
+      </div>
+    </div>
+  </footer>
+</BaseLayout>

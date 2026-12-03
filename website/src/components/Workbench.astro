@@ -1,0 +1,94 @@
+---
+import AppMark from './AppMark.astro';
+import FluentIcon from './FluentIcon.astro';
+
+const NAV_TABS = [
+  { id: 'sort', label: 'Sort by type', icon: 'arrowSort', iconOn: 'arrowSortFilled', count: 12 },
+  { id: 'dupes', label: 'Duplicates', icon: 'copy', iconOn: 'copyFilled', count: 4 },
+  { id: 'similar', label: 'Similar images', icon: 'imageMultiple', iconOn: 'imageMultipleFilled', count: 3 },
+  { id: 'large', label: 'Large & old', icon: 'storage', iconOn: 'storageFilled', count: 3 },
+  { id: 'empty', label: 'Empty folders', icon: 'folder', iconOn: 'folderFilled', count: 3 },
+];
+---
+
+<div class="workbench bezel-outer" data-workbench aria-label="Interactive Declutter 1.0 simulation">
+  <div class="wb-inner bezel-inner">
+    <div class="wb-titlebar" aria-hidden="true">
+      <div class="wb-titlebar-left">
+        <AppMark size={18} />
+        <span class="wb-titlebar-app">Declutter</span>
+        <span class="wb-titlebar-sep">/</span>
+        <span class="wb-titlebar-path mono">C:\Users\Alex\Downloads</span>
+      </div>
+      <span class="wb-titlebar-pill mono">Dry-run sandbox · zero writes</span>
+    </div>
+
+    <div class="wb-shell">
+      <aside class="wb-sidebar" aria-label="Declutter views">
+        <div class="wb-brand">
+          <AppMark size={24} />
+          <span>Declutter</span>
+        </div>
+        <nav class="wb-nav" role="tablist" aria-label="Simulation tools">
+          {NAV_TABS.map(t => {
+            const active = t.id === 'sort';
+            return (
+              <button
+                id={`wb-tab-${t.id}`}
+                role="tab"
+                type="button"
+                aria-selected={active ? 'true' : 'false'}
+                aria-controls="wb-panel"
+                data-wb-tab={t.id}
+                data-icon-off={t.icon}
+                data-icon-on={t.iconOn}
+                class:list={['wb-nav-item', { 'is-on': active }]}
+              >
+                <span data-wb-icon>
+                  <FluentIcon name={active ? t.iconOn : t.icon} size={18} />
+                </span>
+                <span class="wb-nav-label">{t.label}</span>
+                <span class="wb-nav-count num">{t.count}</span>
+              </button>
+            );
+          })}
+        </nav>
+        <div class="wb-side-foot">
+          <span class="wb-badge-note mono">Local simulation · v1.0</span>
+        </div>
+      </aside>
+
+      <div class="wb-main" id="wb-panel" data-wb-panel role="tabpanel" aria-labelledby="wb-tab-sort">
+        <p class="wb-hint">All 7 categories plus Other, with Screenshots and Chat sub-folders.</p>
+      </div>
+    </div>
+
+    <div class="wb-statusbar">
+      <p class="wb-status" data-wb-status role="status" aria-live="polite">
+        Simulation ready. Pick a view or try Sort rules.
+      </p>
+      <div class="wb-status-actions">
+        <label class="btn-link wb-pick">
+          Use names from your own files
+          <input type="file" multiple data-wb-pick />
+        </label>
+        <button type="button" class="btn-link" data-wb-reset>Reset simulation</button>
+      </div>
+    </div>
+
+    <p class="wb-privacy-note" data-wb-privacy hidden>
+      Your browser reads file names, sizes, and modified dates locally. Nothing leaves this page.
+    </p>
+  </div>
+
+  <dialog class="confirm" data-wb-dialog aria-labelledby="confirm-title">
+    <form method="dialog">
+      <h3 id="confirm-title" data-wb-dlg-title></h3>
+      <p data-wb-dlg-body></p>
+      <div class="confirm-actions">
+        <button type="button" class="btn btn-quiet" data-wb-dlg-cancel>Cancel</button>
+        <button type="button" class="btn btn-primary" data-wb-dlg-confirm>Confirm</button>
+      </div>
+    </form>
+  </dialog>
+</div>

@@ -1,4 +1,4 @@
-// Facts mirrored from crates/declutter-core/src/{sort,presets,paths}.rs (v1.0.0).
+// Facts mirrored from crates/declutter-core/src/{sort,presets,paths}.rs (v1.1.0).
 // If the Rust core changes, update this file in the same change.
 
 export const CATEGORIES = [

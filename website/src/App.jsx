@@ -62,7 +62,7 @@ const LEAVES_ALONE = [
 ];
 
 const FAQ = [
-  ['What changed in the pure-Rust version?', 'Declutter 1.0 replaces the earlier Python and Tauri builds with a single native Rust desktop executable. It needs no WebView2 runtime, adds perceptual similar-image matching with side-by-side previews, custom sort presets, drag-and-drop, row-level pinning, NTFS hard-link detection, an optional Explorer context menu, and local diagnostic logs.'],
+  ['What changed in the pure-Rust version?', 'Declutter 1.1 replaces the earlier Python and Tauri builds with a single native Rust desktop executable. It needs no WebView2 runtime, adds perceptual similar-image matching with side-by-side previews, custom sort presets, drag-and-drop, row-level pinning, NTFS hard-link detection, an optional Explorer context menu, and local diagnostic logs.'],
   ['Can Declutter permanently destroy my files?', 'Removals go to the Windows Recycle Bin on local fixed drives, where you can restore them. On USB sticks and network drives removals are refused, because those drives may have no Recycle Bin.'],
   ['How does Undo work?', 'Declutter logs the moves of your most recent sort. Undo last sort puts those files back and removes empty folders created by that sort. Any file changed since the sort is skipped and reported. Undo covers the last sort only; restore removed items from the Recycle Bin.'],
   ['What if a file with the same name already exists?', 'Declutter never overwrites. The moved file gets a counter instead, for example photo (1).jpg.'],
@@ -127,7 +127,7 @@ export default function App() {
                 <a href={REPO} className="btn btn-quiet btn-large">View source</a>
               </div>
               <p className="hero-meta">
-                <span>{release.version ? release.version : 'v1.0.0'}</span>
+                <span>{release.version ? release.version : 'v1.1.0'}</span>
                 <span>Pure Rust</span>
                 <span>Windows 10 &amp; 11</span>
                 <span>MIT License</span>
@@ -303,7 +303,7 @@ export default function App() {
 
       <footer className="site-footer">
         <div className="wrap footer-row">
-          <p>Declutter {release.version ?? 'v1.0.0'} &middot; MIT License &middot; &copy; 2026 w1tneess</p>
+          <p>Declutter {release.version ?? 'v1.1.0'} &middot; MIT License &middot; &copy; 2026 w1tneess</p>
           <ul>
             <li><a href={REPO}>GitHub</a></li>
             <li><a href={`${REPO}/releases`}>Releases</a></li>

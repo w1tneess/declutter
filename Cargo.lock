@@ -785,7 +785,7 @@ checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
 
 [[package]]
 name = "declutter-app"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "declutter-core",
  "tempfile",
@@ -793,7 +793,7 @@ dependencies = [
 
 [[package]]
 name = "declutter-core"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "criterion",
  "csv",
@@ -812,7 +812,7 @@ dependencies = [
 
 [[package]]
 name = "declutter-gui"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "declutter-app",
  "declutter-core",

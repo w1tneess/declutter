@@ -192,25 +192,48 @@ fn validate(p: &Preset) -> Result<Preset, String> {
     })
 }
 
-/// User presets on disk. A damaged file or entry is dropped, never an error: sorting must keep working.
-fn load_user(ctx: &Ctx) -> Vec<Preset> {
-    let all: Vec<Preset> = fs::read(ctx.platform.data_dir().join(PRESETS_FILE))
+/// Parsed valid user presets plus raw JSON entries that failed validation (preserved on save so
+/// future-schema or temporarily damaged entries are never silently destroyed).
+fn load_user_partitioned(ctx: &Ctx) -> (Vec<Preset>, Vec<serde_json::Value>) {
+    let raw: Vec<serde_json::Value> = fs::read(ctx.platform.data_dir().join(PRESETS_FILE))
         .ok()
         .and_then(|b| serde_json::from_slice(&b).ok())
         .unwrap_or_default();
     let mut ids = HashSet::new();
-    all.iter()
-        .filter_map(|p| validate(p).ok())
-        .filter(|p| !p.id.starts_with(BUILTIN_PREFIX) && ids.insert(p.id.clone()))
-        .map(|p| Preset {
-            builtin: false,
-            ..p
-        })
-        .collect()
+    let mut valid = Vec::new();
+    let mut preserved = Vec::new();
+    for entry in raw {
+        match serde_json::from_value::<Preset>(entry.clone())
+            .ok()
+            .and_then(|p| validate(&p).ok())
+            .filter(|p| !p.id.starts_with(BUILTIN_PREFIX) && !ids.contains(&p.id))
+        {
+            Some(p) => {
+                ids.insert(p.id.clone());
+                valid.push(Preset {
+                    builtin: false,
+                    ..p
+                });
+            }
+            None => preserved.push(entry),
+        }
+    }
+    (valid, preserved)
 }
 
-fn store(ctx: &Ctx, user: Vec<Preset>) -> Result<Vec<Preset>, String> {
-    let data = serde_json::to_vec(&user).map_err(|e| format!("Could not save the preset: {e}"))?;
+/// User presets on disk. A damaged file or entry is skipped when listing, never an error.
+fn load_user(ctx: &Ctx) -> Vec<Preset> {
+    load_user_partitioned(ctx).0
+}
+
+fn store(ctx: &Ctx, user: Vec<Preset>, preserved: Vec<serde_json::Value>) -> Result<Vec<Preset>, String> {
+    let mut combined: Vec<serde_json::Value> = user
+        .iter()
+        .map(serde_json::to_value)
+        .collect::<Result<_, _>>()
+        .map_err(|e| format!("Could not save the preset: {e}"))?;
+    combined.extend(preserved);
+    let data = serde_json::to_vec(&combined).map_err(|e| format!("Could not save the preset: {e}"))?;
     settings::write_atomic(&ctx.platform.data_dir().join(PRESETS_FILE), &data)
         .map_err(|e| format!("Could not save the preset: {e}"))?;
     Ok(builtin_presets().into_iter().chain(user).collect())
@@ -266,7 +289,7 @@ pub fn save_preset(ctx: &Ctx, preset: &Preset) -> Result<Vec<Preset>, String> {
         );
     }
     let _guard = settings::lock();
-    let mut user = load_user(ctx);
+    let (mut user, preserved) = load_user_partitioned(ctx);
     let mut candidate = preset.clone();
     if candidate.id.trim().is_empty() {
         let all: Vec<Preset> = builtin_presets().into_iter().chain(user.iter().cloned()).collect();
@@ -285,7 +308,7 @@ pub fn save_preset(ctx: &Ctx, preset: &Preset) -> Result<Vec<Preset>, String> {
         Some(existing) => *existing = p,
         None => user.push(p),
     }
-    store(ctx, user)
+    store(ctx, user, preserved)
 }
 
 /// Deleting a preset that is not there is not an error.
@@ -294,9 +317,9 @@ pub fn delete_preset(ctx: &Ctx, id: &str) -> Result<Vec<Preset>, String> {
         return Err("Built-in presets can't be deleted.".into());
     }
     let _guard = settings::lock();
-    let mut user = load_user(ctx);
+    let (mut user, preserved) = load_user_partitioned(ctx);
     user.retain(|p| p.id != id);
-    store(ctx, user)
+    store(ctx, user, preserved)
 }
 
 /// Where a file goes under `preset`; None leaves it in place. Never-moved files (`sort::stays`) are skipped by
@@ -550,5 +573,12 @@ mod tests {
             ]
         );
         assert_eq!(list[3], good);
+        // Saving a new preset must preserve unknown/unreadable entries already in the file.
+        let added = user("added", vec![rule(&[".csv"], "Sheets")]);
+        save_preset(&c, &added).unwrap();
+        let on_disk: Vec<serde_json::Value> =
+            serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+        assert!(on_disk.iter().any(|v| v.get("id").and_then(|x| x.as_str()) == Some("evil")));
+        assert!(on_disk.iter().any(|v| v.get("id").and_then(|x| x.as_str()) == Some("added")));
     }
 }

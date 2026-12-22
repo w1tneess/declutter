@@ -41,29 +41,29 @@ Out of scope: folder watching (the reminder scans once a week, it does not watch
 - Style: rounded corners, generous spacing, one accent colour, a single font (Segoe UI), clear empty states ("Nothing to clean. Nice.").
 
 ## Tech
-- **1.0 (in development, not released):** Rust core (`crates/declutter-core`, no UI imports) + Tauri 2 shell (`src-tauri/`) + React/TypeScript UI (`ui/`). The Python v0.2.2 app in `src/` is still the shipping product and stays as the behavioural oracle (`docs/CONTRACT.md`, golden fixtures in `tests/golden/`) until 1.0 is released. See `docs/ARCHITECTURE.md`.
-- **v0.2.2 Python app:** Python 3.12, `customtkinter`, `send2trash`. Core logic is in `core.py` with no GUI imports.
-- Why CustomTkinter: small, modern enough, simple to package. Trade-off: less polished than Qt. If the look is not good enough, switch the UI layer to PySide6 (the logic stays untouched, installer grows to roughly 60-100 MB).
-- Packaging: PyInstaller **onedir** (not onefile). Onefile unpacks to a temp folder on every launch, starts slowly and triggers more antivirus false positives.
-- Installer: **Inno Setup** wraps the onedir build into `Declutter-Setup.exe` (Start menu shortcut, optional desktop icon, uninstaller, per-user install so no admin rights are needed).
-- Also publish a portable `.zip` of the onedir folder.
-- 1.0 packaging: Tauri 2 bundles a per-user NSIS installer (`Declutter_<version>_x64-setup.exe`) and a portable `.zip` holding the single exe; see `docs/DISTRIBUTION.md`.
+- **1.1 (pure Rust, current branch `v1-pure-rust`):** Rust core (`crates/declutter-core`, no UI imports) + UI-agnostic app layer (`crates/declutter-app`) + native `eframe`/`egui` GUI (`crates/declutter-gui`). Legacy Python (`src/`), Tauri (`src-tauri/`), and React (`ui/`) sources have been removed; `tests/golden/` remains as the behavioral contract suite. See `docs/ARCHITECTURE.md`.
+- **1.0.0 (previous release):** Rust core + Tauri 2 shell + React/TypeScript UI.
+- **v0.2.2 (earlier release):** Python 3.12 + CustomTkinter + `send2trash`.
 
 ## Repo layout
 ```
 declutter/
-  src/declutter/{__init__,core,app}.py
-  tests/test_core.py
-  installer/declutter.iss
+  crates/
+    declutter-core/   # core rules, safety checks, planning, undo, Recycle Bin, presets, diag, context menu
+    declutter-app/    # threaded scan pipeline, memoized validation, --remind mode
+    declutter-gui/    # eframe/egui native Windows UI
+  tests/golden/       # behavioral contract JSON fixtures
   assets/icon.ico
-  .github/workflows/release.yml
-  requirements.txt  requirements-dev.txt
-  build.bat  README.md  LICENSE  CLAUDE.md
+  website/            # Vite + React site with interactive browser simulation
+  docs/               # architecture, API, contract, signing policy, perf notes
+  .github/workflows/  # rust.yml, audit.yml, release-v1.yml
+  Cargo.toml  Cargo.lock  deny.toml  README.md  LICENSE  CLAUDE.md
 ```
-1.0 adds `crates/` (Rust workspace), `src-tauri/` (Tauri shell), `ui/` (React) and `docs/` beside this; see `docs/ARCHITECTURE.md`.
 
 ## CI and release (GitHub Actions, `windows-latest`)
-On a `v0.*` tag (`release.yml`, the Python app): install deps, run tests, build with PyInstaller, build the installer with Inno Setup (preinstalled on the runner, or via `choco install innosetup`), upload `Declutter-Setup.exe` and the portable zip to the GitHub Release. This also solves "I can't build Windows `.exe` on a Linux machine". 1.0 has its own pipeline, `release-v1.yml`, on `v1.*` tags (see `docs/DISTRIBUTION.md`); the `rust.yml` and `ui.yml` workflows test every push to a `v1*` branch.
+- `rust.yml` runs on pushes and PRs to `main` and `v1**`: `cargo test --workspace --locked` (including `tests/golden/`), `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo build --release --locked -p declutter-gui`, and uploads `declutter-windows-x64`.
+- `audit.yml` runs `cargo-deny` (licences, bans, advisories, sources).
+- `release-v1.yml` runs on `v1.*` tags (must match `Cargo.toml` workspace version) and publishes `Declutter.exe`, `Declutter-portable.zip`, and `SHA256SUMS.txt` with build provenance attestation.
 
 ## Known limitations to state in the README
 - The `.exe` is unsigned, so Windows SmartScreen will show "Unknown publisher" (More info, then Run anyway). Code signing costs money; revisit if others will use it.

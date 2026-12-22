@@ -242,7 +242,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
 
     egui::Frame::new()
         .fill(p.surface)
-        .stroke(Stroke::new(1.0, p.border))
+        .stroke(Stroke::new(1.0_f32, p.border))
         .corner_radius(CornerRadius::same(10))
         .show(ui, |ui| {
             ui.set_min_height(list_h);
@@ -262,7 +262,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                             match row {
                                 Row::Head { text, warning } => {
                                     ui.painter().rect_filled(rect, CornerRadius::ZERO, if *warning { p.warning_soft } else { p.surface_alt });
-                                    ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0, p.border));
+                                    ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0_f32, p.border));
                                     ui.painter().text(
                                         pos2(rect.left() + 16.0, rect.center().y),
                                         Align2::LEFT_CENTER,
@@ -417,7 +417,7 @@ fn paint_file_row(
         p.surface
     };
     ui.painter().rect_filled(rect, CornerRadius::ZERO, bg);
-    ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0, p.border));
+    ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0_f32, p.border));
 
     let cb_r = Rect::from_center_size(pos2(rect.left() + 26.0, rect.center().y), vec2(18.0, 18.0));
     widgets::checkbox_visual(ui.painter(), p, cb_r, checked, false);

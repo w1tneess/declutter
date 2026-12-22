@@ -3,7 +3,7 @@ use declutter_core::model::{Preset, PresetRule};
 use eframe::egui::{self, Ui};
 
 use crate::app::{ConfirmAction, DeclutterApp, DraftRule, PendingConfirm, PresetDraft};
-use crate::icons::Icon;
+use crate::icons::{self, Icon};
 use crate::widgets::{self, BtnKind};
 
 pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {

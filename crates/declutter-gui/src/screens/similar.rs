@@ -117,7 +117,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
         // Virtualized list
         egui::Frame::new()
             .fill(p.surface)
-            .stroke(Stroke::new(1.0, p.border))
+            .stroke(Stroke::new(1.0_f32, p.border))
             .corner_radius(CornerRadius::same(10))
             .show(ui, |ui| {
                 ui.set_min_size(vec2(list_w, body_h));
@@ -132,7 +132,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                             match row {
                                 Row::Head { gi, count } => {
                                     ui.painter().rect_filled(rect, CornerRadius::ZERO, p.surface_alt);
-                                    ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0, p.border));
+                                    ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0_f32, p.border));
                                     ui.painter().text(
                                         pos2(rect.left() + 14.0, rect.center().y),
                                         Align2::LEFT_CENTER,
@@ -162,7 +162,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                                         p.surface
                                     };
                                     ui.painter().rect_filled(rect, CornerRadius::ZERO, bg);
-                                    ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0, p.border));
+                                    ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0_f32, p.border));
 
                                     let cb_r = Rect::from_center_size(pos2(rect.left() + 24.0, rect.center().y), vec2(18.0, 18.0));
                                     widgets::checkbox_visual(ui.painter(), p, cb_r, checked, false);
@@ -212,7 +212,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
         ui.add_space(14.0);
         egui::Frame::new()
             .fill(p.surface)
-            .stroke(Stroke::new(1.0, p.border))
+            .stroke(Stroke::new(1.0_f32, p.border))
             .corner_radius(CornerRadius::same(10))
             .inner_margin(Margin::same(14))
             .show(ui, |ui| {

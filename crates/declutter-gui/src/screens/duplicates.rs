@@ -147,7 +147,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
     ui.horizontal_top(|ui| {
         egui::Frame::new()
             .fill(p.surface)
-            .stroke(Stroke::new(1.0, p.border))
+            .stroke(Stroke::new(1.0_f32, p.border))
             .corner_radius(CornerRadius::same(10))
             .show(ui, |ui| {
                 ui.set_min_size(vec2(list_w, list_h));
@@ -167,7 +167,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                                 match row {
                                     Row::DupHead { idx: gi, name, count, size } => {
                                         ui.painter().rect_filled(rect, CornerRadius::ZERO, p.surface_alt);
-                                        ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0, p.border));
+                                        ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0_f32, p.border));
                                         let reclaim = size.saturating_mul(count.saturating_sub(1) as u64);
                                         ui.painter().text(
                                             pos2(rect.left() + 16.0, rect.center().y),
@@ -204,7 +204,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                                             p.surface
                                         };
                                         ui.painter().rect_filled(rect, CornerRadius::ZERO, bg);
-                                        ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0, p.border));
+                                        ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0_f32, p.border));
 
                                         let cb_r = Rect::from_center_size(pos2(rect.left() + 26.0, rect.center().y), vec2(18.0, 18.0));
                                         widgets::checkbox_visual(ui.painter(), p, cb_r, checked, kept);
@@ -224,7 +224,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                                             ui.painter().rect_stroke(
                                                 keep_r,
                                                 CornerRadius::same(6),
-                                                Stroke::new(1.0, if kr.hovered() { p.accent } else { p.border }),
+                                                Stroke::new(1.0_f32, if kr.hovered() { p.accent } else { p.border }),
                                                 StrokeKind::Inside,
                                             );
                                             ui.painter().text(
@@ -275,7 +275,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                                     }
                                     Row::RedlHead { count } => {
                                         ui.painter().rect_filled(rect, CornerRadius::ZERO, p.warning_soft);
-                                        ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0, p.border));
+                                        ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0_f32, p.border));
                                         ui.painter().text(
                                             pos2(rect.left() + 16.0, rect.center().y),
                                             Align2::LEFT_CENTER,
@@ -296,7 +296,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                                             .on_hover_text("Never touch this file (pin)");
                                         let bg = if checked { p.selected } else if row_resp.hovered() { p.surface_hover } else { p.surface };
                                         ui.painter().rect_filled(rect, CornerRadius::ZERO, bg);
-                                        ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0, p.border));
+                                        ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0_f32, p.border));
 
                                         let cb_r = Rect::from_center_size(pos2(rect.left() + 26.0, rect.center().y), vec2(18.0, 18.0));
                                         widgets::checkbox_visual(ui.painter(), p, cb_r, checked, false);
@@ -344,7 +344,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
             if let Some(ref active_path) = app.dup_active.clone() {
                 egui::Frame::new()
                     .fill(p.surface)
-                    .stroke(Stroke::new(1.0, p.border))
+                    .stroke(Stroke::new(1.0_f32, p.border))
                     .corner_radius(CornerRadius::same(10))
                     .inner_margin(Margin::same(14))
                     .show(ui, |ui| {

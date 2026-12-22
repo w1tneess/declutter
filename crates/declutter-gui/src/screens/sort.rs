@@ -48,7 +48,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
         if info.count > 0 {
             egui::Frame::new()
                 .fill(p.accent_soft)
-                .stroke(Stroke::new(1.0, p.accent.gamma_multiply(0.35)))
+                .stroke(Stroke::new(1.0_f32, p.accent.gamma_multiply(0.35)))
                 .corner_radius(CornerRadius::same(8))
                 .inner_margin(Margin::symmetric(14, 10))
                 .show(ui, |ui| {
@@ -196,7 +196,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
 
     egui::Frame::new()
         .fill(p.surface)
-        .stroke(Stroke::new(1.0, p.border))
+        .stroke(Stroke::new(1.0_f32, p.border))
         .corner_radius(CornerRadius::same(10))
         .show(ui, |ui| {
             ui.set_min_height(list_h);
@@ -217,7 +217,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                             match row {
                                 Row::Head { cat, count, bytes } => {
                                     ui.painter().rect_filled(rect, CornerRadius::ZERO, p.surface_alt);
-                                    ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0, p.border));
+                                    ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0_f32, p.border));
                                     ui.painter().text(
                                         pos2(rect.left() + 16.0, rect.center().y),
                                         Align2::LEFT_CENTER,
@@ -247,7 +247,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                                         p.surface
                                     };
                                     ui.painter().rect_filled(rect, CornerRadius::ZERO, bg);
-                                    ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0, p.border));
+                                    ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0_f32, p.border));
 
                                     let cb_r = Rect::from_center_size(pos2(rect.left() + 26.0, rect.center().y), vec2(18.0, 18.0));
                                     widgets::checkbox_visual(ui.painter(), p, cb_r, checked, false);
@@ -311,11 +311,9 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
         app.reveal(&rt);
     }
     if let Some(dt) = detail_target {
-        app.show_alert(
-            widgets::base_name(&dt.src),
-            format!("From:\n{}\n\nMoves to:\n{}\n\nSize: {}", dt.src, dt.dst, human_size(dt.size as f64)),
-            Some(dt.src),
-        );
+        let title = widgets::base_name(&dt.src).to_owned();
+        let body = format!("From:\n{}\n\nMoves to:\n{}\n\nSize: {}", dt.src, dt.dst, human_size(dt.size as f64));
+        app.show_alert(title, body, Some(dt.src));
     }
 
     // Bottom action bar — acts ONLY on visible selected rows!

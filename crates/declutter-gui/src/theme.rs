@@ -199,42 +199,42 @@ pub fn apply_palette(ctx: &egui::Context, p: Palette) {
     v.warn_fg_color = p.warning;
     v.error_fg_color = p.danger_text;
     v.selection.bg_fill = p.selected;
-    v.selection.stroke = Stroke::new(1.5, p.accent);
+    v.selection.stroke = Stroke::new(1.5_f32, p.accent);
     v.window_corner_radius = CornerRadius::same(12);
     v.window_shadow = p.flyout_shadow;
-    v.window_stroke = Stroke::new(1.0, p.border);
+    v.window_stroke = Stroke::new(1.0_f32, p.border);
     v.popup_shadow = p.flyout_shadow;
     v.menu_corner_radius = CornerRadius::same(8);
     v.striped = false;
 
     v.widgets.noninteractive.bg_fill = p.surface;
     v.widgets.noninteractive.weak_bg_fill = p.surface_alt;
-    v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, p.border);
-    v.widgets.noninteractive.fg_stroke = Stroke::new(1.0, p.text);
+    v.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, p.border);
+    v.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, p.text);
     v.widgets.noninteractive.corner_radius = CornerRadius::same(8);
 
     v.widgets.inactive.bg_fill = p.surface;
     v.widgets.inactive.weak_bg_fill = p.surface;
-    v.widgets.inactive.bg_stroke = Stroke::new(1.0, p.border_strong);
-    v.widgets.inactive.fg_stroke = Stroke::new(1.0, p.text);
+    v.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, p.border_strong);
+    v.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, p.text);
     v.widgets.inactive.corner_radius = CornerRadius::same(6);
 
     v.widgets.hovered.bg_fill = p.surface_hover;
     v.widgets.hovered.weak_bg_fill = p.surface_hover;
-    v.widgets.hovered.bg_stroke = Stroke::new(1.0, p.accent);
-    v.widgets.hovered.fg_stroke = Stroke::new(1.0, p.text);
+    v.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, p.accent);
+    v.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, p.text);
     v.widgets.hovered.corner_radius = CornerRadius::same(6);
 
     v.widgets.active.bg_fill = p.surface_pressed;
     v.widgets.active.weak_bg_fill = p.surface_pressed;
-    v.widgets.active.bg_stroke = Stroke::new(1.5, p.accent);
-    v.widgets.active.fg_stroke = Stroke::new(1.0, p.text);
+    v.widgets.active.bg_stroke = Stroke::new(1.5_f32, p.accent);
+    v.widgets.active.fg_stroke = Stroke::new(1.0_f32, p.text);
     v.widgets.active.corner_radius = CornerRadius::same(6);
 
     v.widgets.open.bg_fill = p.surface_hover;
     v.widgets.open.weak_bg_fill = p.surface_hover;
-    v.widgets.open.bg_stroke = Stroke::new(1.0, p.accent);
-    v.widgets.open.fg_stroke = Stroke::new(1.0, p.text);
+    v.widgets.open.bg_stroke = Stroke::new(1.0_f32, p.accent);
+    v.widgets.open.fg_stroke = Stroke::new(1.0_f32, p.text);
     v.widgets.open.corner_radius = CornerRadius::same(6);
 
     style.visuals = v;

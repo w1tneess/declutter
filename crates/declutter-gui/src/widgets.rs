@@ -8,7 +8,7 @@ use crate::theme::Palette;
 pub fn card_frame(p: Palette) -> egui::Frame {
     egui::Frame::new()
         .fill(p.surface)
-        .stroke(Stroke::new(1.0, p.border))
+        .stroke(Stroke::new(1.0_f32, p.border))
         .corner_radius(CornerRadius::same(10))
         .inner_margin(Margin::same(18))
         .shadow(p.card_shadow)
@@ -17,7 +17,7 @@ pub fn card_frame(p: Palette) -> egui::Frame {
 pub fn subtle_card_frame(p: Palette) -> egui::Frame {
     egui::Frame::new()
         .fill(p.surface_alt)
-        .stroke(Stroke::new(1.0, p.border))
+        .stroke(Stroke::new(1.0_f32, p.border))
         .corner_radius(CornerRadius::same(8))
         .inner_margin(Margin::same(12))
 }
@@ -77,7 +77,7 @@ pub fn button(ui: &mut Ui, p: Palette, kind: BtnKind, icon: Option<Icon>, text: 
     let painter = ui.painter();
     painter.rect_filled(rect, CornerRadius::same(6), fill);
     if border != Color32::TRANSPARENT {
-        painter.rect_stroke(rect, CornerRadius::same(6), Stroke::new(1.0, border), StrokeKind::Inside);
+        painter.rect_stroke(rect, CornerRadius::same(6), Stroke::new(1.0_f32, border), StrokeKind::Inside);
     }
 
     let content_w = galley.size().x + icon_w;
@@ -197,7 +197,7 @@ pub fn toggle_switch(ui: &mut Ui, p: Palette, on: &mut bool) -> Response {
     let border = if *on { p.accent } else { p.border_strong };
     let painter = ui.painter();
     painter.rect_filled(rect, CornerRadius::same(11), bg);
-    painter.rect_stroke(rect, CornerRadius::same(11), Stroke::new(1.0, border), StrokeKind::Inside);
+    painter.rect_stroke(rect, CornerRadius::same(11), Stroke::new(1.0_f32, border), StrokeKind::Inside);
     let knob_x = egui::lerp((rect.left() + 11.0)..=(rect.right() - 11.0), anim);
     let knob_c = if *on { p.on_accent } else { p.text_muted };
     painter.circle_filled(pos2(knob_x, rect.center().y), 7.0, knob_c);
@@ -213,7 +213,7 @@ pub fn checkbox_visual(painter: &egui::Painter, p: Palette, rect: Rect, checked:
         icons::paint(painter, rect.shrink(2.0), Icon::Check, p.on_accent);
     } else {
         painter.rect_filled(rect, CornerRadius::same(5), p.surface);
-        painter.rect_stroke(rect, CornerRadius::same(5), Stroke::new(1.2, p.border_strong), StrokeKind::Inside);
+        painter.rect_stroke(rect, CornerRadius::same(5), Stroke::new(1.2_f32, p.border_strong), StrokeKind::Inside);
     }
 }
 

@@ -759,7 +759,7 @@ impl eframe::App for DeclutterApp {
             .frame(
                 egui::Frame::new()
                     .fill(p.sidebar)
-                    .stroke(Stroke::new(1.0, p.border))
+                    .stroke(Stroke::new(1.0_f32, p.border))
                     .inner_margin(Margin::symmetric(12, 16)),
             )
             .show(ctx, |ui| {
@@ -823,7 +823,7 @@ impl eframe::App for DeclutterApp {
             .frame(
                 egui::Frame::new()
                     .fill(p.sidebar)
-                    .stroke(Stroke::new(1.0, p.border))
+                    .stroke(Stroke::new(1.0_f32, p.border))
                     .inner_margin(Margin::symmetric(18, 0)),
             )
             .show(ctx, |ui| {
@@ -887,7 +887,7 @@ impl eframe::App for DeclutterApp {
             painter.rect_filled(rect, CornerRadius::ZERO, p.scrim);
             let inner = rect.shrink(36.0);
             painter.rect_filled(inner, CornerRadius::same(16), p.surface.gamma_multiply(0.95));
-            painter.rect_stroke(inner, CornerRadius::same(16), Stroke::new(2.0, p.accent), StrokeKind::Inside);
+            painter.rect_stroke(inner, CornerRadius::same(16), Stroke::new(2.0_f32, p.accent), StrokeKind::Inside);
             painter.text(
                 inner.center(),
                 egui::Align2::CENTER_CENTER,
@@ -909,7 +909,7 @@ impl eframe::App for DeclutterApp {
                         let ic_c = if toast.is_error { p.danger_text } else { p.accent_text };
                         egui::Frame::new()
                             .fill(p.surface)
-                            .stroke(Stroke::new(1.0, stroke_c))
+                            .stroke(Stroke::new(1.0_f32, stroke_c))
                             .corner_radius(CornerRadius::same(8))
                             .inner_margin(Margin::symmetric(14, 10))
                             .shadow(p.flyout_shadow)
@@ -948,7 +948,7 @@ impl eframe::App for DeclutterApp {
                 .frame(
                     egui::Frame::new()
                         .fill(p.surface)
-                        .stroke(Stroke::new(1.0, p.border))
+                        .stroke(Stroke::new(1.0_f32, p.border))
                         .corner_radius(CornerRadius::same(12))
                         .inner_margin(Margin::same(24))
                         .shadow(p.flyout_shadow),
@@ -1017,7 +1017,7 @@ impl eframe::App for DeclutterApp {
                 .frame(
                     egui::Frame::new()
                         .fill(p.surface)
-                        .stroke(Stroke::new(1.0, p.border))
+                        .stroke(Stroke::new(1.0_f32, p.border))
                         .corner_radius(CornerRadius::same(12))
                         .inner_margin(Margin::same(24))
                         .shadow(p.flyout_shadow),

@@ -60,17 +60,17 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                 }
             });
 
-            if let Some(ref folder) = app.folder {
+            if let Some(folder) = app.folder.clone() {
                 ui.add_space(12.0);
                 widgets::subtle_card_frame(p).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.horizontal(|ui| {
                         let (ir, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                         icons::paint(ui.painter(), ir, Icon::Folder, p.accent);
-                        ui.label(egui::RichText::new(folder).monospace().size(12.5).color(p.text));
+                        ui.label(egui::RichText::new(&folder).monospace().size(12.5).color(p.text));
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if widgets::button(ui, p, BtnKind::Subtle, Some(Icon::Open), "Open", true).clicked() {
-                                app.reveal(folder);
+                                app.reveal(&folder);
                             }
                         });
                     });
@@ -114,7 +114,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
             ui.add_space(12.0);
             egui::Frame::new()
                 .fill(p.danger_soft)
-                .stroke(Stroke::new(1.0, p.danger))
+                .stroke(Stroke::new(1.0_f32, p.danger))
                 .corner_radius(CornerRadius::same(8))
                 .inner_margin(egui::Margin::same(14))
                 .show(ui, |ui| {
@@ -162,7 +162,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                         let brd = if resp.hovered() { p.accent } else { p.border };
                         painter.add(p.card_shadow.as_shape(rect, CornerRadius::same(10)));
                         painter.rect_filled(rect, CornerRadius::same(10), bg);
-                        painter.rect_stroke(rect, CornerRadius::same(10), Stroke::new(1.0, brd), StrokeKind::Inside);
+                        painter.rect_stroke(rect, CornerRadius::same(10), Stroke::new(1.0_f32, brd), StrokeKind::Inside);
 
                         let ic_bg = Rect::from_min_size(rect.min + vec2(16.0, 16.0), vec2(32.0, 32.0));
                         painter.rect_filled(ic_bg, CornerRadius::same(8), p.accent_soft);
@@ -203,7 +203,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
         }
 
         // Skipped folders note
-        if let Some(ref skipped) = app.results.skipped {
+        if let Some(skipped) = app.results.skipped.clone() {
             if !skipped.is_empty() {
                 ui.horizontal(|ui| {
                     let (ir, _) = ui.allocate_exact_size(vec2(15.0, 15.0), Sense::hover());

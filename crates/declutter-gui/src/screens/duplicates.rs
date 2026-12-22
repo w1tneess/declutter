@@ -68,10 +68,11 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                     app.export_csv("redownloads", ExportPayload::Redownloads { pairs: shown_redl.clone() });
                 }
             }
-            if !shown_groups.is_empty() && !shown_redl.is_empty() {
-                if widgets::button(ui, p, BtnKind::Subtle, Some(Icon::Export), "Re-downloads CSV", true).clicked() {
-                    app.export_csv("redownloads", ExportPayload::Redownloads { pairs: shown_redl.clone() });
-                }
+            if !shown_groups.is_empty()
+                && !shown_redl.is_empty()
+                && widgets::button(ui, p, BtnKind::Subtle, Some(Icon::Export), "Re-downloads CSV", true).clicked()
+            {
+                app.export_csv("redownloads", ExportPayload::Redownloads { pairs: shown_redl.clone() });
             }
         },
     );

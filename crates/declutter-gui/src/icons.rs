@@ -24,7 +24,6 @@ pub enum Icon {
     Open,
     Plus,
     Close,
-    Sparkle,
     Shield,
     Info,
 }
@@ -232,20 +231,6 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
         Icon::Close => {
             painter.line_segment([pos2(c.x - s * 0.22, c.y - s * 0.22), pos2(c.x + s * 0.22, c.y + s * 0.22)], stroke);
             painter.line_segment([pos2(c.x + s * 0.22, c.y - s * 0.22), pos2(c.x - s * 0.22, c.y + s * 0.22)], stroke);
-        }
-        Icon::Sparkle => {
-            let pts = vec![
-                pos2(c.x, c.y - s * 0.34),
-                pos2(c.x + s * 0.10, c.y - s * 0.10),
-                pos2(c.x + s * 0.34, c.y),
-                pos2(c.x + s * 0.10, c.y + s * 0.10),
-                pos2(c.x, c.y + s * 0.34),
-                pos2(c.x - s * 0.10, c.y + s * 0.10),
-                pos2(c.x - s * 0.34, c.y),
-                pos2(c.x - s * 0.10, c.y - s * 0.10),
-                pos2(c.x, c.y - s * 0.34),
-            ];
-            painter.add(eframe::egui::Shape::line(pts, stroke));
         }
         Icon::Shield => {
             let pts = vec![

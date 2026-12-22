@@ -109,6 +109,15 @@ pub struct DraftRule {
     pub add_buf: String,
 }
 
+pub struct Counts {
+    pub sort: Option<usize>,
+    pub duplicates: Option<usize>,
+    pub similar: Option<usize>,
+    pub large_old: Option<usize>,
+    pub empty: Option<usize>,
+    pub reclaim: Option<u64>,
+}
+
 struct JobDone {
     label: String,
     result: Result<ActionResult, String>,
@@ -137,7 +146,7 @@ pub struct DeclutterApp {
 
     pub scan_id: Option<u64>,
     pub scan_rx: Option<Receiver<ScanEvent>>,
-    pub job_rx: Option<Receiver<JobDone>>,
+    job_rx: Option<Receiver<JobDone>>,
     pub busy: bool,
 
     // Per-tab filters
@@ -706,9 +715,9 @@ impl DeclutterApp {
         }
     }
 
-    pub fn counts(&self) -> (Option<usize>, Option<usize>, Option<usize>, Option<usize>, Option<usize>, Option<u64>) {
+    pub fn counts(&self) -> Counts {
         let sort = self.results.sort.as_ref().map(|p| p.moves.len());
-        let dup_count = match (&self.results.duplicates, &self.results.redownloads) {
+        let duplicates = match (&self.results.duplicates, &self.results.redownloads) {
             (Some(gs), Some(rs)) => Some(
                 gs.iter().map(|g| g.files.len().saturating_sub(1)).sum::<usize>() + rs.len(),
             ),
@@ -719,12 +728,12 @@ impl DeclutterApp {
                 .map(|g| g.size.saturating_mul(g.files.len().saturating_sub(1) as u64))
                 .sum()
         });
-        let sim = self
+        let similar = self
             .results
             .similar
             .as_ref()
             .map(|gs| gs.iter().map(|g| g.files.len()).sum());
-        let large = match (&self.results.large_old, &self.results.leftovers) {
+        let large_old = match (&self.results.large_old, &self.results.leftovers) {
             (Some(l), Some(x)) => {
                 let mut s = HashSet::new();
                 for f in l {
@@ -738,7 +747,14 @@ impl DeclutterApp {
             _ => None,
         };
         let empty = self.results.empty_dirs.as_ref().map(Vec::len);
-        (sort, dup_count, sim, large, empty, reclaim)
+        Counts {
+            sort,
+            duplicates,
+            similar,
+            large_old,
+            empty,
+            reclaim,
+        }
     }
 }
 
@@ -750,7 +766,7 @@ impl eframe::App for DeclutterApp {
         self.handle_shortcuts(ctx);
 
         let p = self.palette;
-        let (c_sort, c_dup, c_sim, c_large, c_empty, _) = self.counts();
+        let c = self.counts();
 
         // Sidebar navigation rail
         egui::SidePanel::left("sidebar")
@@ -779,11 +795,11 @@ impl eframe::App for DeclutterApp {
 
                 let items = [
                     (Page::Home, Icon::Home, "Home", None),
-                    (Page::Sort, Icon::Sort, "Sort by type", c_sort),
-                    (Page::Duplicates, Icon::Copy, "Duplicates", c_dup),
-                    (Page::Similar, Icon::Image, "Similar images", c_sim),
-                    (Page::LargeOld, Icon::Storage, "Large & old", c_large),
-                    (Page::Empty, Icon::Folder, "Empty folders", c_empty),
+                    (Page::Sort, Icon::Sort, "Sort by type", c.sort),
+                    (Page::Duplicates, Icon::Copy, "Duplicates", c.duplicates),
+                    (Page::Similar, Icon::Image, "Similar images", c.similar),
+                    (Page::LargeOld, Icon::Storage, "Large & old", c.large_old),
+                    (Page::Empty, Icon::Folder, "Empty folders", c.empty),
                 ];
                 for (page, icon, label, count) in items {
                     if widgets::nav_item(ui, p, icon, label, count, self.page == page).clicked() {

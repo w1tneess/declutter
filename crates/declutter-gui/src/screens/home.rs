@@ -129,22 +129,22 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
         // Summary cards grid
         if started {
             ui.add_space(14.0);
-            let (c_sort, c_dup, c_sim, c_large, c_empty, reclaim) = app.counts();
+            let c = app.counts();
             let mut cards: Vec<(Page, Icon, &str, Option<usize>, String)> = vec![
-                (Page::Sort, Icon::Sort, "Files to sort", c_sort, "Loose top-level files".into()),
+                (Page::Sort, Icon::Sort, "Files to sort", c.sort, "Loose top-level files".into()),
                 (
                     Page::Duplicates,
                     Icon::Copy,
                     "Duplicates",
-                    c_dup,
-                    reclaim.map_or_else(|| "Exact copies & re-downloads".into(), |b| format!("{} reclaimable", human_size(b as f64))),
+                    c.duplicates,
+                    c.reclaim.map_or_else(|| "Exact copies & re-downloads".into(), |b| format!("{} reclaimable", human_size(b as f64))),
                 ),
             ];
             if app.settings.similar_images || app.results.similar.is_some() {
-                cards.push((Page::Similar, Icon::Image, "Similar pictures", c_sim, "Side-by-side preview".into()));
+                cards.push((Page::Similar, Icon::Image, "Similar pictures", c.similar, "Side-by-side preview".into()));
             }
-            cards.push((Page::LargeOld, Icon::Storage, "Large, old & leftovers", c_large, "Includes space breakdown".into()));
-            cards.push((Page::Empty, Icon::Folder, "Empty folders", c_empty, "Safe deepest-first cleanup".into()));
+            cards.push((Page::LargeOld, Icon::Storage, "Large, old & leftovers", c.large_old, "Includes space breakdown".into()));
+            cards.push((Page::Empty, Icon::Folder, "Empty folders", c.empty, "Safe deepest-first cleanup".into()));
 
             let cols = if ui.available_width() > 780.0 { 3 } else { 2 };
             let gap = 12.0;

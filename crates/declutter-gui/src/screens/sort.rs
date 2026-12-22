@@ -119,10 +119,10 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
             app.save_settings(ui.ctx());
         }
 
-        if folder.is_some() {
-            if widgets::button(ui, p, BtnKind::Secondary, Some(Icon::Refresh), "Scan again", !working).clicked() {
-                app.start_scan(ui.ctx());
-            }
+        if folder.is_some()
+            && widgets::button(ui, p, BtnKind::Secondary, Some(Icon::Refresh), "Scan again", !working).clicked()
+        {
+            app.start_scan(ui.ctx());
         }
 
         if app.results.sort.is_some() {

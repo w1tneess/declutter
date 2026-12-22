@@ -66,10 +66,11 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                     app.export_csv("leftovers", ExportPayload::Leftovers { items: shown_left.clone() });
                 }
             }
-            if !shown_large.is_empty() && !shown_left.is_empty() {
-                if widgets::button(ui, p, BtnKind::Subtle, Some(Icon::Export), "Leftovers CSV", true).clicked() {
-                    app.export_csv("leftovers", ExportPayload::Leftovers { items: shown_left.clone() });
-                }
+            if !shown_large.is_empty()
+                && !shown_left.is_empty()
+                && widgets::button(ui, p, BtnKind::Subtle, Some(Icon::Export), "Leftovers CSV", true).clicked()
+            {
+                app.export_csv("leftovers", ExportPayload::Leftovers { items: shown_left.clone() });
             }
         },
     );
@@ -89,10 +90,10 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
             app.settings.older_days = days;
             app.save_settings(ui.ctx());
         }
-        if folder.is_some() {
-            if widgets::button(ui, p, BtnKind::Secondary, Some(Icon::Refresh), "Scan again", !working).clicked() {
-                app.start_scan(ui.ctx());
-            }
+        if folder.is_some()
+            && widgets::button(ui, p, BtnKind::Secondary, Some(Icon::Refresh), "Scan again", !working).clicked()
+        {
+            app.start_scan(ui.ctx());
         }
         if app.results.breakdown.is_some() {
             ui.add_space(8.0);

@@ -34,11 +34,11 @@ jobs:
       - name: Test workspace (including golden fixtures)
         env:
           GOLDEN_STRICT: '1'
-        run: cargo test --workspace -- --nocapture
+        run: cargo test --workspace --locked -- --nocapture
       - name: Clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Build release binary
-        run: cargo build --release -p declutter-gui
+        run: cargo build --release --locked -p declutter-gui
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: declutter-windows-x64

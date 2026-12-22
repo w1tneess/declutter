@@ -34,7 +34,6 @@ pub struct Palette {
     pub warning: Color32,
     pub warning_soft: Color32,
     pub success: Color32,
-    pub success_soft: Color32,
     pub track: Color32,
     pub scrim: Color32,
     pub card_shadow: Shadow,
@@ -70,7 +69,6 @@ impl Palette {
             warning: Color32::from_rgb(138, 83, 0),
             warning_soft: Color32::from_rgb(254, 243, 214),
             success: Color32::from_rgb(16, 118, 56),
-            success_soft: Color32::from_rgb(222, 245, 230),
             track: Color32::from_rgb(214, 220, 228),
             scrim: Color32::from_black_alpha(96),
             card_shadow: Shadow {
@@ -116,7 +114,6 @@ impl Palette {
             warning: Color32::from_rgb(252, 204, 68),
             warning_soft: Color32::from_rgb(62, 48, 18),
             success: Color32::from_rgb(98, 214, 134),
-            success_soft: Color32::from_rgb(22, 54, 34),
             track: Color32::from_rgb(58, 65, 78),
             scrim: Color32::from_black_alpha(150),
             card_shadow: Shadow {

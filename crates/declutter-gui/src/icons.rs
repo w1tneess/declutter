@@ -36,12 +36,14 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
 
     match icon {
         Icon::Brand => {
-            // Rounded blue badge drawn by caller; draw crisp sparkle broom bars inside.
-            let r = s * 0.28;
-            painter.line_segment([pos2(c.x - r, c.y - r * 0.55), pos2(c.x + r, c.y - r * 0.55)], Stroke::new(w * 1.15, color));
-            painter.line_segment([pos2(c.x - r, c.y), pos2(c.x + r * 0.45, c.y)], Stroke::new(w * 1.15, color));
-            painter.line_segment([pos2(c.x - r, c.y + r * 0.55), pos2(c.x - r * 0.05, c.y + r * 0.55)], Stroke::new(w * 1.15, color));
-            painter.circle_filled(pos2(c.x + r * 0.7, c.y + r * 0.52), w * 1.0, color);
+            // Flat geometric tray-and-buckets mark shared with the website logo.
+            let r = s * 0.44;
+            let top = Rect::from_min_max(pos2(c.x - r, c.y - r), pos2(c.x + r, c.y - s * 0.04));
+            let bl = Rect::from_min_max(pos2(c.x - r, c.y + s * 0.08), pos2(c.x - s * 0.06, c.y + r));
+            let br = Rect::from_min_max(pos2(c.x + s * 0.06, c.y + s * 0.08), pos2(c.x + r, c.y + r));
+            painter.rect_filled(top, CornerRadius::same(2), color);
+            painter.rect_filled(bl, CornerRadius::same(2), color.gamma_multiply(0.72));
+            painter.rect_filled(br, CornerRadius::same(2), color.gamma_multiply(0.72));
         }
         Icon::Home => {
             let roof = vec![

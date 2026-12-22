@@ -12,7 +12,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
             ui,
             p,
             "Tidy up a folder",
-            "1. Pick a folder   2. Scan   3. Review every tab. Nothing changes until you confirm.",
+            "Pick a folder, scan it, and review every tab. Nothing changes until you confirm",
             |_ui| {},
         );
 
@@ -26,15 +26,15 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
             ui.set_width(ui.available_width());
             if app.folder.is_none() {
                 ui.vertical_centered(|ui| {
-                    ui.add_space(10.0);
-                    let (ir, _) = ui.allocate_exact_size(vec2(54.0, 54.0), Sense::hover());
-                    ui.painter().rect_filled(ir, CornerRadius::same(14), p.accent_soft);
-                    icons::paint(ui.painter(), ir.shrink(14.0), Icon::Folder, p.accent_text);
-                    ui.add_space(10.0);
-                    ui.label(egui::RichText::new("Drop a folder here, or pick one below").size(19.0).strong().color(p.text));
-                    ui.add_space(3.0);
+                    ui.add_space(12.0);
+                    let (ir, _) = ui.allocate_exact_size(vec2(48.0, 48.0), Sense::hover());
+                    ui.painter().rect_filled(ir, CornerRadius::same(12), p.accent_soft);
+                    icons::paint(ui.painter(), ir.shrink(12.0), Icon::Folder, p.accent_text);
+                    ui.add_space(12.0);
+                    ui.label(egui::RichText::new("Drop a folder here, or pick one below").size(18.0).strong().color(p.text));
+                    ui.add_space(4.0);
                     ui.label(
-                        egui::RichText::new("Drag any folder from File Explorer onto this window. Removals always go to the Recycle Bin.")
+                        egui::RichText::new("Drag any folder from File Explorer onto this window. Removals go to the Recycle Bin")
                             .size(13.0)
                             .color(p.text_muted),
                     );
@@ -101,9 +101,9 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                         app.save_settings(ui.ctx());
                     }
                     ui.vertical(|ui| {
-                        ui.spacing_mut().item_spacing.y = 0.0;
+                        ui.spacing_mut().item_spacing.y = 2.0;
                         ui.label(egui::RichText::new("Also find similar pictures").size(13.5).color(p.text));
-                        ui.label(egui::RichText::new("Detects bursts, edits and resized copies (cached after first scan).").size(12.0).color(p.text_subtle));
+                        ui.label(egui::RichText::new("Detects bursts, edits and resized copies, cached locally").size(12.0).color(p.text_subtle));
                     });
                 });
             });
@@ -128,7 +128,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
 
         // Summary cards grid
         if started {
-            ui.add_space(14.0);
+            ui.add_space(16.0);
             let c = app.counts();
             let mut cards: Vec<(Page, Icon, &str, Option<usize>, String)> = vec![
                 (Page::Sort, Icon::Sort, "Files to sort", c.sort, "Loose top-level files".into()),
@@ -137,17 +137,17 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                     Icon::Copy,
                     "Duplicates",
                     c.duplicates,
-                    c.reclaim.map_or_else(|| "Exact copies & re-downloads".into(), |b| format!("{} reclaimable", human_size(b as f64))),
+                    c.reclaim.map_or_else(|| "Exact copies and re-downloads".into(), |b| format!("{} reclaimable", human_size(b as f64))),
                 ),
             ];
             if app.settings.similar_images || app.results.similar.is_some() {
                 cards.push((Page::Similar, Icon::Image, "Similar pictures", c.similar, "Side-by-side preview".into()));
             }
-            cards.push((Page::LargeOld, Icon::Storage, "Large, old & leftovers", c.large_old, "Includes space breakdown".into()));
-            cards.push((Page::Empty, Icon::Folder, "Empty folders", c.empty, "Safe deepest-first cleanup".into()));
+            cards.push((Page::LargeOld, Icon::Storage, "Large, old and leftovers", c.large_old, "Includes space breakdown".into()));
+            cards.push((Page::Empty, Icon::Folder, "Empty folders", c.empty, "Deepest-first cleanup".into()));
 
             let cols = if ui.available_width() > 780.0 { 3 } else { 2 };
-            let gap = 12.0;
+            let gap = 16.0;
             let card_w = (ui.available_width() - gap * (cols as f32 - 1.0)) / cols as f32;
             for chunk in cards.chunks(cols) {
                 ui.horizontal(|ui| {
@@ -160,13 +160,16 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                         let painter = ui.painter();
                         let bg = if resp.hovered() { p.surface_hover } else { p.surface };
                         let brd = if resp.hovered() { p.accent } else { p.border };
-                        painter.add(p.card_shadow.as_shape(rect, CornerRadius::same(10)));
-                        painter.rect_filled(rect, CornerRadius::same(10), bg);
-                        painter.rect_stroke(rect, CornerRadius::same(10), Stroke::new(1.0_f32, brd), StrokeKind::Inside);
+                        if !p.dark {
+                            painter.add(p.card_shadow.as_shape(rect, CornerRadius::same(12)));
+                        }
+                        painter.rect_filled(rect, CornerRadius::same(12), bg);
+                        painter.rect_stroke(rect, CornerRadius::same(12), Stroke::new(1.0_f32, brd), StrokeKind::Inside);
 
                         let ic_bg = Rect::from_min_size(rect.min + vec2(16.0, 16.0), vec2(32.0, 32.0));
-                        painter.rect_filled(ic_bg, CornerRadius::same(8), p.accent_soft);
-                        icons::paint(painter, ic_bg.shrink(7.0), icon, p.accent_text);
+                        painter.rect_filled(ic_bg, CornerRadius::same(8), p.surface_alt);
+                        painter.rect_stroke(ic_bg, CornerRadius::same(8), Stroke::new(1.0_f32, p.border), StrokeKind::Inside);
+                        icons::paint(painter, ic_bg.shrink(8.0), icon, p.accent_text);
 
                         let num_txt = match num {
                             Some(n) => widgets::format_num(n as u64),
@@ -176,7 +179,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                             pos2(rect.left() + 16.0, rect.top() + 72.0),
                             Align2::LEFT_CENTER,
                             num_txt,
-                            FontId::proportional(26.0),
+                            FontId::monospace(24.0),
                             p.text,
                         );
                         painter.text(
@@ -187,7 +190,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                             p.text,
                         );
                         painter.text(
-                            pos2(rect.left() + 16.0, rect.top() + 113.0),
+                            pos2(rect.left() + 16.0, rect.top() + 112.0),
                             Align2::LEFT_CENTER,
                             hint,
                             FontId::proportional(11.5),
@@ -234,17 +237,14 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
             }
         }
 
-        // Safety trust footer on Home
-        ui.add_space(16.0);
-        ui.horizontal_wrapped(|ui| {
-            for label in [
-                "Preview before every change",
-                "Recycle Bin only — never deletes",
-                "Undo last sort",
-                "100% offline & private",
-            ] {
-                widgets::badge(ui, p, label, p.surface_alt, p.text_muted);
-            }
-        });
+        // Quiet safety summary line on Home
+        ui.add_space(20.0);
+        ui.separator();
+        ui.add_space(8.0);
+        ui.label(
+            egui::RichText::new("Preview before every change  ·  Recycle Bin on local fixed drives  ·  Undo last sort  ·  Offline and local")
+                .size(12.0)
+                .color(p.text_subtle),
+        );
     });
 }

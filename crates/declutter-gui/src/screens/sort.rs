@@ -35,7 +35,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
         ui,
         p,
         "Sort by type",
-        "Moves loose top-level files into folders by type. Shortcuts, config files and recent files stay put.",
+        "Loose top-level files go into type folders. Shortcuts, config files and recent files stay put",
         |ui| {
             if widgets::button(ui, p, BtnKind::Secondary, Some(Icon::Export), "Export CSV", !visible_moves.is_empty()).clicked() {
                 app.export_csv("sort", ExportPayload::Sort { moves: visible_moves.clone() });
@@ -128,7 +128,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
         if app.results.sort.is_some() {
             let te = ui.add(
                 egui::TextEdit::singleline(&mut app.sort_filter)
-                    .hint_text("Filter by name… (Ctrl+F)")
+                    .hint_text("Filter (Ctrl+F)")
                     .desired_width(200.0),
             );
             if app.focus_filter {
@@ -169,7 +169,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
     };
 
     if app.results.sort.as_ref().is_some_and(|pl| pl.moves.is_empty()) {
-        widgets::empty_state(ui, p, Icon::Check, "Nothing to sort. Nice.", "Every loose file is already organized or intentionally left alone.", None);
+        widgets::empty_state(ui, p, Icon::Check, "Nothing to sort", "Every loose file is already organized or left alone", None);
         return;
     }
 
@@ -209,11 +209,11 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                 egui::ScrollArea::vertical()
                     .id_salt("sort_scroll")
                     .auto_shrink([false, false])
-                    .show_rows(ui, 42.0, rows.len(), |ui, range| {
+                    .show_rows(ui, 40.0, rows.len(), |ui, range| {
                         for idx in range {
                             let row = &rows[idx];
                             let w = ui.available_width();
-                            let (rect, _) = ui.allocate_exact_size(vec2(w, 42.0), Sense::hover());
+                            let (rect, _) = ui.allocate_exact_size(vec2(w, 40.0), Sense::hover());
                             match row {
                                 Row::Head { cat, count, bytes } => {
                                     ui.painter().rect_filled(rect, CornerRadius::ZERO, p.surface_alt);
@@ -257,7 +257,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                                         pos2(pin_r.left() - 12.0, rect.center().y),
                                         Align2::RIGHT_CENTER,
                                         size_txt,
-                                        FontId::proportional(12.5),
+                                        FontId::monospace(12.0),
                                         p.text_muted,
                                     );
                                     let cat_txt = m.category.replace('/', " › ");

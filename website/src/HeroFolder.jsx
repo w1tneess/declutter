@@ -9,7 +9,6 @@ const ORDER = [
 
 const planned = SAMPLE_FILES.map(f => ({ ...f, ...plan(f) }));
 
-// Before: the folder as it is. After: files grouped by destination, the ones left alone last.
 function buildRows(tidy) {
   if (!tidy) return planned;
   const rank = f => (f.dest ? ORDER.indexOf(f.dest) : ORDER.length);
@@ -45,7 +44,6 @@ export default function HeroFolder() {
     setTidy(next);
   };
 
-  // Once, shortly after load: the files sort themselves. Reduced motion starts already sorted.
   useEffect(() => {
     if (reduced) return undefined;
     const t = setTimeout(() => flip(true), 1200);
@@ -65,7 +63,7 @@ export default function HeroFolder() {
       if (!dy) return;
       el.animate(
         [{ transform: `translateY(${dy}px)` }, { transform: 'none' }],
-        { duration: 620, delay: (i++ % 14) * 28, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' },
+        { duration: 480, delay: (i++ % 6) * 40, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' },
       );
     });
   }, [tidy, reduced]);
@@ -102,7 +100,7 @@ export default function HeroFolder() {
           {tidy ? 'Undo last sort' : 'Sort this folder'}
         </button>
       </figcaption>
-      <p className="folder-note">A simulation. Nothing on your computer is touched.</p>
+      <p className="folder-note">Simulation in your browser. Nothing on your computer is touched</p>
     </figure>
   );
 }

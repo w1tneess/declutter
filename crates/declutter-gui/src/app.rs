@@ -219,7 +219,7 @@ impl DeclutterApp {
             folder: None,
             status: ScanStatus::Idle,
             progress: None,
-            message: "Choose a folder on Home to begin.".into(),
+            message: "Choose a folder on Home to begin".into(),
             results: Results::default(),
             scan_id: None,
             scan_rx: None,
@@ -337,7 +337,7 @@ impl DeclutterApp {
         self.clear_selections();
         self.status = ScanStatus::Idle;
         self.progress = None;
-        self.message = "Folder chosen. Press Scan to analyze.".into();
+        self.message = "Folder chosen. Press Scan to analyze".into();
         // Always record last_folder so the weekly reminder works even if reopen-on-start is off.
         if let Ok(saved) = self.backend.record_last_folder(&path) {
             self.settings = saved;
@@ -690,6 +690,7 @@ impl DeclutterApp {
                     i.key_pressed(egui::Key::Num6),
                     i.key_pressed(egui::Key::Num7),
                     i.key_pressed(egui::Key::F),
+                    i.key_pressed(egui::Key::A),
                 ],
             )
         });
@@ -712,6 +713,110 @@ impl DeclutterApp {
         }
         if keys[7] {
             self.focus_filter = true;
+        }
+        if keys[8] {
+            self.select_all_visible();
+        }
+    }
+
+    fn select_all_visible(&mut self) {
+        let folder = self.folder.clone();
+        match self.page {
+            Page::Sort => {
+                if let Some(ref plan) = self.results.sort {
+                    let paths: Vec<String> = plan
+                        .moves
+                        .iter()
+                        .filter(|m| widgets::matches_filter(&self.sort_filter, &[widgets::base_name(&m.src), &m.category]))
+                        .map(|m| m.src.clone())
+                        .collect();
+                    for path in paths {
+                        if !self.is_pinned_str(&path) {
+                            self.sort_sel.insert(path);
+                        }
+                    }
+                }
+            }
+            Page::Duplicates => {
+                if let Some(ref gs) = self.results.duplicates {
+                    let paths: Vec<String> = gs
+                        .iter()
+                        .filter(|g| {
+                            g.files.iter().any(|f| {
+                                widgets::matches_filter(
+                                    &self.dup_filter,
+                                    &[widgets::base_name(&f.path), widgets::rel_path(&f.path, folder.as_deref())],
+                                )
+                            })
+                        })
+                        .flat_map(|g| g.files.iter().map(|f| f.path.clone()))
+                        .collect();
+                    for path in paths {
+                        if !self.dup_keep.contains(&path) && !self.is_pinned_str(&path) {
+                            self.dup_sel.insert(path);
+                        }
+                    }
+                }
+            }
+            Page::Similar => {
+                if let Some(ref gs) = self.results.similar {
+                    let paths: Vec<String> = gs
+                        .iter()
+                        .filter(|g| {
+                            g.files.iter().any(|f| {
+                                widgets::matches_filter(
+                                    &self.sim_filter,
+                                    &[widgets::base_name(&f.path), widgets::rel_path(&f.path, folder.as_deref())],
+                                )
+                            })
+                        })
+                        .flat_map(|g| g.files.iter().skip(1).map(|f| f.path.clone()))
+                        .collect();
+                    for path in paths {
+                        if !self.is_pinned_str(&path) {
+                            self.sim_sel.insert(path);
+                        }
+                    }
+                }
+            }
+            Page::LargeOld => {
+                if let Some(ref fs) = self.results.large_old {
+                    let left_set: HashSet<String> = self
+                        .results
+                        .leftovers
+                        .as_ref()
+                        .map(|xs| xs.iter().map(|x| x.path.to_lowercase()).collect())
+                        .unwrap_or_default();
+                    let paths: Vec<String> = fs
+                        .iter()
+                        .filter(|f| {
+                            !left_set.contains(&f.path.to_lowercase())
+                                && widgets::matches_filter(&self.large_filter, &[widgets::base_name(&f.path)])
+                        })
+                        .map(|f| f.path.clone())
+                        .collect();
+                    for path in paths {
+                        if !self.is_pinned_str(&path) {
+                            self.large_sel.insert(path);
+                        }
+                    }
+                }
+            }
+            Page::Empty => {
+                if let Some(ref ds) = self.results.empty_dirs {
+                    let paths: Vec<String> = ds
+                        .iter()
+                        .filter(|d| widgets::matches_filter(&self.empty_filter, &[widgets::rel_path(d, folder.as_deref())]))
+                        .cloned()
+                        .collect();
+                    for path in paths {
+                        if !self.is_pinned_str(&path) {
+                            self.empty_sel.insert(path);
+                        }
+                    }
+                }
+            }
+            Page::Home | Page::Settings => {}
         }
     }
 
@@ -770,7 +875,7 @@ impl eframe::App for DeclutterApp {
 
         // Sidebar navigation rail
         egui::SidePanel::left("sidebar")
-            .exact_width(236.0)
+            .exact_width(240.0)
             .resizable(false)
             .frame(
                 egui::Frame::new()
@@ -781,50 +886,60 @@ impl eframe::App for DeclutterApp {
             .show(ctx, |ui| {
                 // Brand header
                 ui.horizontal(|ui| {
-                    let (badge_r, _) = ui.allocate_exact_size(egui::vec2(34.0, 34.0), egui::Sense::hover());
-                    ui.painter().rect_filled(badge_r, CornerRadius::same(9), p.accent);
+                    let (badge_r, _) = ui.allocate_exact_size(egui::vec2(32.0, 32.0), egui::Sense::hover());
+                    ui.painter().rect_filled(badge_r, CornerRadius::same(8), p.accent);
                     icons::paint(ui.painter(), badge_r.shrink(7.0), Icon::Brand, p.on_accent);
-                    ui.add_space(6.0);
+                    ui.add_space(4.0);
                     ui.vertical(|ui| {
                         ui.spacing_mut().item_spacing.y = 0.0;
                         ui.label(egui::RichText::new("Declutter").size(16.0).strong().color(p.text));
-                        ui.label(egui::RichText::new(format!("v{}", self.version)).size(11.0).color(p.text_subtle));
+                        ui.label(egui::RichText::new(format!("v{}", self.version)).monospace().size(11.0).color(p.text_subtle));
                     });
                 });
-                ui.add_space(18.0);
+                ui.add_space(20.0);
 
+                ui.spacing_mut().item_spacing.y = 4.0;
                 let items = [
-                    (Page::Home, Icon::Home, "Home", None),
-                    (Page::Sort, Icon::Sort, "Sort by type", c.sort),
-                    (Page::Duplicates, Icon::Copy, "Duplicates", c.duplicates),
-                    (Page::Similar, Icon::Image, "Similar images", c.similar),
-                    (Page::LargeOld, Icon::Storage, "Large & old", c.large_old),
-                    (Page::Empty, Icon::Folder, "Empty folders", c.empty),
+                    (Page::Home, Icon::Home, "Home", None, "Ctrl+1"),
+                    (Page::Sort, Icon::Sort, "Sort by type", c.sort, "Ctrl+2"),
+                    (Page::Duplicates, Icon::Copy, "Duplicates", c.duplicates, "Ctrl+3"),
+                    (Page::Similar, Icon::Image, "Similar images", c.similar, "Ctrl+4"),
+                    (Page::LargeOld, Icon::Storage, "Large & old", c.large_old, "Ctrl+5"),
+                    (Page::Empty, Icon::Folder, "Empty folders", c.empty, "Ctrl+6"),
                 ];
-                for (page, icon, label, count) in items {
-                    if widgets::nav_item(ui, p, icon, label, count, self.page == page).clicked() {
+                for (page, icon, label, count, hint) in items {
+                    if widgets::nav_item(ui, p, icon, label, count, self.page == page)
+                        .on_hover_text(hint)
+                        .clicked()
+                    {
                         self.page = page;
                     }
                 }
 
                 // Bottom area: space freed chip + Settings
                 ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
-                    if widgets::nav_item(ui, p, Icon::Settings, "Settings", None, self.page == Page::Settings).clicked() {
+                    if widgets::nav_item(ui, p, Icon::Settings, "Settings", None, self.page == Page::Settings)
+                        .on_hover_text("Ctrl+7")
+                        .clicked()
+                    {
                         self.page = Page::Settings;
                     }
                     ui.add_space(8.0);
                     if self.freed.bytes > 0 || self.freed.files > 0 {
                         widgets::subtle_card_frame(p).show(ui, |ui| {
                             ui.set_width(ui.available_width());
-                            ui.label(egui::RichText::new("Space reclaimed").size(11.0).color(p.text_subtle));
+                            ui.spacing_mut().item_spacing.y = 2.0;
+                            ui.label(egui::RichText::new("Space reclaimed").size(11.5).color(p.text_subtle));
                             ui.label(
                                 egui::RichText::new(human_size(self.freed.bytes as f64))
-                                    .size(15.0)
+                                    .monospace()
+                                    .size(16.0)
                                     .strong()
                                     .color(p.accent_text),
                             );
                             ui.label(
                                 egui::RichText::new(widgets::plural(self.freed.files as usize, "item"))
+                                    .monospace()
                                     .size(11.5)
                                     .color(p.text_muted),
                             );
@@ -835,12 +950,12 @@ impl eframe::App for DeclutterApp {
 
         // Bottom status bar
         egui::TopBottomPanel::bottom("statusbar")
-            .exact_height(42.0)
+            .exact_height(40.0)
             .frame(
                 egui::Frame::new()
                     .fill(p.sidebar)
                     .stroke(Stroke::new(1.0_f32, p.border))
-                    .inner_margin(Margin::symmetric(18, 0)),
+                    .inner_margin(Margin::symmetric(16, 0)),
             )
             .show(ctx, |ui| {
                 ui.horizontal_centered(|ui| {
@@ -878,7 +993,7 @@ impl eframe::App for DeclutterApp {
             .frame(
                 egui::Frame::new()
                     .fill(p.bg)
-                    .inner_margin(Margin::symmetric(28, 22)),
+                    .inner_margin(Margin::symmetric(28, 24)),
             )
             .show(ctx, |ui| {
                 match self.page {
@@ -913,11 +1028,11 @@ impl eframe::App for DeclutterApp {
             );
         }
 
-        // Bottom-left toasts (never overlap the primary action button on the right!)
+        // Bottom-left toasts (never overlap the primary action button on the right)
         if !self.toasts.is_empty() {
             egui::Area::new(egui::Id::new("toasts"))
                 .order(egui::Order::Foreground)
-                .anchor(egui::Align2::LEFT_BOTTOM, egui::vec2(252.0, -54.0))
+                .anchor(egui::Align2::LEFT_BOTTOM, egui::vec2(256.0, -52.0))
                 .show(ctx, |ui| {
                     for toast in &self.toasts {
                         let stroke_c = if toast.is_error { p.danger } else { p.border };
@@ -927,7 +1042,7 @@ impl eframe::App for DeclutterApp {
                             .fill(p.surface)
                             .stroke(Stroke::new(1.0_f32, stroke_c))
                             .corner_radius(CornerRadius::same(8))
-                            .inner_margin(Margin::symmetric(14, 10))
+                            .inner_margin(Margin::symmetric(12, 8))
                             .shadow(p.flyout_shadow)
                             .show(ui, |ui| {
                                 ui.set_max_width(420.0);
@@ -937,7 +1052,7 @@ impl eframe::App for DeclutterApp {
                                     ui.label(egui::RichText::new(&toast.text).size(13.0).color(p.text));
                                 });
                             });
-                        ui.add_space(6.0);
+                        ui.add_space(8.0);
                     }
                 });
         }
@@ -965,15 +1080,15 @@ impl eframe::App for DeclutterApp {
                     egui::Frame::new()
                         .fill(p.surface)
                         .stroke(Stroke::new(1.0_f32, p.border))
-                        .corner_radius(CornerRadius::same(12))
+                        .corner_radius(CornerRadius::same(16))
                         .inner_margin(Margin::same(24))
                         .shadow(p.flyout_shadow),
                 )
                 .show(ctx, |ui| {
-                    ui.label(egui::RichText::new(&conf.title).size(19.0).strong().color(p.text));
+                    ui.label(egui::RichText::new(&conf.title).size(18.0).strong().color(p.text));
                     ui.add_space(8.0);
                     ui.label(egui::RichText::new(&conf.body).size(13.5).color(p.text_muted));
-                    ui.add_space(18.0);
+                    ui.add_space(20.0);
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let kind = if conf.danger { BtnKind::Danger } else { BtnKind::Primary };
                         if widgets::button(ui, p, kind, None, &conf.confirm_label, true).clicked() {
@@ -1034,17 +1149,17 @@ impl eframe::App for DeclutterApp {
                     egui::Frame::new()
                         .fill(p.surface)
                         .stroke(Stroke::new(1.0_f32, p.border))
-                        .corner_radius(CornerRadius::same(12))
+                        .corner_radius(CornerRadius::same(16))
                         .inner_margin(Margin::same(24))
                         .shadow(p.flyout_shadow),
                 )
                 .show(ctx, |ui| {
-                    ui.label(egui::RichText::new(&alert.title).size(19.0).strong().color(p.text));
+                    ui.label(egui::RichText::new(&alert.title).size(18.0).strong().color(p.text));
                     ui.add_space(8.0);
                     egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
                         ui.label(egui::RichText::new(&alert.body).size(13.0).color(p.text_muted));
                     });
-                    ui.add_space(18.0);
+                    ui.add_space(20.0);
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if widgets::button(ui, p, BtnKind::Primary, None, "OK", true).clicked() {
                             keep = false;

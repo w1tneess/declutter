@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  SAMPLE_DUPLICATES, SAMPLE_EMPTY, SAMPLE_FILES, SAMPLE_REDOWNLOADS, formatSize, plan,
+  PRESETS, SAMPLE_DUPLICATES, SAMPLE_EMPTY, SAMPLE_FILES, SAMPLE_REDOWNLOADS, SAMPLE_SIMILAR, formatSize, plan,
 } from './data';
 
 const TABS = [
   ['sort', 'Sort'],
   ['dupes', 'Duplicates'],
+  ['similar', 'Similar images'],
   ['large', 'Large & old'],
   ['empty', 'Empty folders'],
 ];
@@ -30,19 +31,22 @@ const fromBrowserFile = f => {
 
 export default function Demo() {
   const [tab, setTab] = useState('sort');
+  const [presetId, setPresetId] = useState('standard');
   const [files, setFiles] = useState(SAMPLE_FILES);
   const [custom, setCustom] = useState(false);
   const [binned, setBinned] = useState([]); // { name, mb }
   const [sorted, setSorted] = useState(false);
   const [skipSort, setSkipSort] = useState(() => new Set());
   const [keep, setKeep] = useState({ q3: 0, drone: 0 });
-  const [dupOff, setDupOff] = useState(() => new Set()); // copies the user unticked, "groupId:index"
-  const [redl, setRedl] = useState(() => new Set()); // re-downloads the user ticked
+  const [dupOff, setDupOff] = useState(() => new Set());
+  const [redl, setRedl] = useState(() => new Set());
+  const [simSel, setSimSel] = useState(() => new Set());
+  const [simActive, setSimActive] = useState({ groupId: 'sunset', fileName: 'IMG_4471_resized.jpg' });
   const [minMb, setMinMb] = useState(100);
   const [olderDays, setOlderDays] = useState(30);
   const [largeTicked, setLargeTicked] = useState(() => new Set());
   const [emptyOff, setEmptyOff] = useState(() => new Set());
-  const [gone, setGone] = useState({ dupes: new Set(), empty: new Set() });
+  const [gone, setGone] = useState({ dupes: new Set(), sim: new Set(), empty: new Set() });
   const [dialog, setDialog] = useState(null);
   const [status, setStatus] = useState('');
   const dialogRef = useRef(null);
@@ -62,7 +66,8 @@ export default function Demo() {
   const finish = message => { setDialog(null); setStatus(message); };
 
   // ---- Sort
-  const rows = visible.map(f => ({ f, ...plan(f) }));
+  const activePreset = PRESETS.find(p => p.id === presetId) || PRESETS[0];
+  const rows = visible.map(f => ({ f, ...plan(f, presetId) }));
   const movable = rows.filter(r => r.dest);
   const toMove = movable.filter(r => !skipSort.has(r.f.name));
   const toggleSkip = name => setSkipSort(prev => {
@@ -83,7 +88,39 @@ export default function Demo() {
   const redlTicked = redlShown.filter(r => redl.has(r.id));
   const dupCount = dupTicked.length + redlTicked.length;
 
-  // ---- Large and old: both filters must match; 0 turns a filter off
+  // ---- Similar images
+  const simGroups = SAMPLE_SIMILAR
+    .map(g => ({ ...g, files: g.files.filter(f => !gone.sim.has(`${g.id}:${f.name}`)) }))
+    .filter(g => g.files.length > 1);
+  const simTicked = simGroups.flatMap(g => {
+    const rm = g.files.filter(f => simSel.has(`${g.id}:${f.name}`));
+    if (!rm.length || rm.length >= g.files.length) return [];
+    return rm.map(f => ({ g, f }));
+  });
+  const activeSimGroup = simGroups.find(g => g.id === simActive.groupId) || simGroups[0] || null;
+  const activeSimRef = activeSimGroup?.files[0] || null;
+  const activeSimCand = activeSimGroup?.files.find(f => f.name === simActive.fileName) || activeSimGroup?.files[1] || activeSimRef;
+
+  const toggleSim = (g, f) => {
+    const key = `${g.id}:${f.name}`;
+    setSimActive({ groupId: g.id, fileName: f.name });
+    setSimSel(prev => {
+      const next = new Set(prev);
+      if (next.has(key)) {
+        next.delete(key);
+        return next;
+      }
+      const already = g.files.filter(item => next.has(`${g.id}:${item.name}`)).length;
+      if (already + 1 >= g.files.length) {
+        setStatus('Keep at least one picture in each group.');
+        return prev;
+      }
+      next.add(key);
+      return next;
+    });
+  };
+
+  // ---- Large and old
   const large = visible
     .filter(f => (!minMb || f.mb >= minMb) && (!olderDays || f.ageDays >= olderDays))
     .sort((a, b) => b.mb - a.mb);
@@ -102,8 +139,8 @@ export default function Demo() {
   const doSort = () => ask(
     `Move ${toMove.length} ${toMove.length === 1 ? 'file' : 'files'}?`,
     'They go into folders inside this one. Nothing is overwritten, and Undo last sort puts them back.',
-    `Move ${toMove.length} files`,
-    () => { setSorted(true); finish(`Moved ${toMove.length} files. Undo last sort puts them back.`); },
+    `Move ${toMove.length} ${toMove.length === 1 ? 'file' : 'files'}`,
+    () => { setSorted(true); finish(`Moved ${toMove.length} ${toMove.length === 1 ? 'file' : 'files'}. Undo last sort puts them back.`); },
   );
 
   const doDupes = () => ask(
@@ -117,7 +154,19 @@ export default function Demo() {
         ...dupTicked.map(({ g }) => ({ name: `${g.name} (copy)`, mb: g.mb })),
         ...redlTicked.map(r => ({ name: r.name, mb: r.mb })),
       ]);
-      finish(`Sent ${dupCount} files to the Recycle Bin.`);
+      finish(`Sent ${dupCount} ${dupCount === 1 ? 'file' : 'files'} to the Recycle Bin.`);
+    },
+  );
+
+  const doSimilar = () => ask(
+    `Send ${simTicked.length} ${simTicked.length === 1 ? 'picture' : 'pictures'} to the Recycle Bin?`,
+    'At least one picture in each group stays. In the app, removals go to the Windows Recycle Bin.',
+    'Send to Recycle Bin',
+    () => {
+      setGone(prev => ({ ...prev, sim: new Set([...prev.sim, ...simTicked.map(({ g, f }) => `${g.id}:${f.name}`)]) }));
+      setBinned(prev => [...prev, ...simTicked.map(({ f }) => ({ name: f.name, mb: f.mb }))]);
+      setSimSel(new Set());
+      finish(`Sent ${simTicked.length} ${simTicked.length === 1 ? 'picture' : 'pictures'} to the Recycle Bin.`);
     },
   );
 
@@ -130,7 +179,7 @@ export default function Demo() {
       () => {
         setBinned(prev => [...prev, ...chosen.map(f => ({ name: f.name, mb: f.mb }))]);
         setLargeTicked(new Set());
-        finish(`Sent ${chosen.length} files to the Recycle Bin.`);
+        finish(`Sent ${chosen.length} ${chosen.length === 1 ? 'file' : 'files'} to the Recycle Bin.`);
       },
     );
   };
@@ -141,14 +190,17 @@ export default function Demo() {
     'Send to Recycle Bin',
     () => {
       setGone(prev => ({ ...prev, empty: new Set([...prev.empty, ...emptyTicked]) }));
-      finish(`Sent ${emptyTicked.length} empty folders to the Recycle Bin.`);
+      finish(`Sent ${emptyTicked.length} empty ${emptyTicked.length === 1 ? 'folder' : 'folders'} to the Recycle Bin.`);
     },
   );
 
   const reset = () => {
     setFiles(SAMPLE_FILES); setCustom(false); setBinned([]); setSorted(false); setSkipSort(new Set());
-    setKeep({ q3: 0, drone: 0 }); setDupOff(new Set()); setRedl(new Set()); setMinMb(100); setOlderDays(30);
-    setLargeTicked(new Set()); setEmptyOff(new Set()); setGone({ dupes: new Set(), empty: new Set() });
+    setPresetId('standard');
+    setKeep({ q3: 0, drone: 0 }); setDupOff(new Set()); setRedl(new Set());
+    setSimSel(new Set()); setSimActive({ groupId: 'sunset', fileName: 'IMG_4471_resized.jpg' });
+    setMinMb(100); setOlderDays(30); setLargeTicked(new Set()); setEmptyOff(new Set());
+    setGone({ dupes: new Set(), sim: new Set(), empty: new Set() });
     setStatus('Demo reset.');
   };
 
@@ -157,7 +209,7 @@ export default function Demo() {
     if (!picked.length) return;
     setFiles(picked.map(fromBrowserFile));
     setCustom(true); setSorted(false); setSkipSort(new Set()); setLargeTicked(new Set()); setBinned([]);
-    setStatus(`Loaded ${picked.length} file names. Duplicates and Empty folders keep the sample data.`);
+    setStatus(`Loaded ${picked.length} file names. Duplicates, Similar images and Empty folders keep the sample data.`);
     e.target.value = '';
   };
 
@@ -184,8 +236,20 @@ export default function Demo() {
         {tab === 'sort' && (
           <>
             <p className="demo-lead">
-              Loose files at the top of the folder go into one folder per type. Untick any file to keep it where it is.
+              Loose files at the top of the folder go into folders according to the active preset. Untick any file to leave it where it is.
             </p>
+            <div className="demo-toolbar">
+              <label className="demo-preset">
+                <span>Preset</span>
+                <select
+                  value={presetId}
+                  onChange={e => { setPresetId(e.target.value); setSorted(false); setSkipSort(new Set()); }}
+                >
+                  {PRESETS.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+              </label>
+              <span className="demo-preset-note">{activePreset.note}</span>
+            </div>
             <ul className="demo-list">
               {rows.map(({ f, dest, stays }) => (
                 <li key={f.name} className={`demo-row ${stays ? 'is-muted' : ''}`}>
@@ -212,7 +276,7 @@ export default function Demo() {
                 </button>
               ) : (
                 <button type="button" className="btn btn-primary" disabled={!toMove.length} onClick={doSort}>
-                  Move {toMove.length} files
+                  Move {toMove.length} {toMove.length === 1 ? 'file' : 'files'}
                 </button>
               )}
             </div>
@@ -222,7 +286,7 @@ export default function Demo() {
         {tab === 'dupes' && (
           <>
             <p className="demo-lead">
-              Files with identical content. The oldest copy is kept; choose a different one if you prefer. At least one copy always stays.
+              Files with identical content. The oldest copy is kept by default; choose another if you prefer. At least one copy stays.
             </p>
             {groups.length === 0 && redlShown.length === 0 && <p className="demo-empty">No duplicates left. Reset the demo to see them again.</p>}
             {groups.map(g => (
@@ -274,8 +338,77 @@ export default function Demo() {
               </fieldset>
             )}
             <div className="demo-actions">
-              <span className="demo-selected">{dupCount} files selected</span>
+              <span className="demo-selected">{dupCount} {dupCount === 1 ? 'file' : 'files'} selected</span>
               <button type="button" className="btn btn-primary" disabled={!dupCount} onClick={doDupes}>
+                Send to Recycle Bin
+              </button>
+            </div>
+          </>
+        )}
+
+        {tab === 'similar' && (
+          <>
+            <p className="demo-lead">
+              Optional check that groups visually alike photos such as bursts, edits and resized copies. Compare side by side; at least one picture per group stays.
+            </p>
+            {simGroups.length === 0 ? (
+              <p className="demo-empty">No similar picture groups left. Reset the demo to see them again.</p>
+            ) : (
+              <div className="sim-grid">
+                <div>
+                  {simGroups.map(g => (
+                    <fieldset key={g.id} className="dupe-group">
+                      <legend>{g.label} · {g.files.length} pictures</legend>
+                      {g.files.map(f => {
+                        const key = `${g.id}:${f.name}`;
+                        return (
+                          <div key={key} className="sim-row">
+                            <input
+                              type="checkbox"
+                              id={`sim-${key}`}
+                              checked={simSel.has(key)}
+                              onChange={() => toggleSim(g, f)}
+                            />
+                            <label
+                              htmlFor={`sim-${key}`}
+                              className="mono demo-name"
+                              onMouseEnter={() => setSimActive({ groupId: g.id, fileName: f.name })}
+                            >
+                              {f.name}
+                            </label>
+                            <span className="demo-size">{f.dims} · {formatSize(f.mb)} · {f.tag}</span>
+                          </div>
+                        );
+                      })}
+                    </fieldset>
+                  ))}
+                </div>
+                {activeSimGroup && (
+                  <div className="sim-compare" aria-label="Simulated side-by-side preview">
+                    <span className="sim-compare-head">Side-by-side comparison (placeholder swatches)</span>
+                    <div className="sim-pair">
+                      <div className="sim-card">
+                        <span className="sim-card-role">Reference (largest)</span>
+                        <div className={`sim-thumb is-${activeSimRef.tone}`}>
+                          <span className="sim-thumb-label">{activeSimRef.dims}</span>
+                        </div>
+                        <span className="sim-card-meta">{activeSimRef.name} · {formatSize(activeSimRef.mb)}</span>
+                      </div>
+                      <div className="sim-card">
+                        <span className="sim-card-role">Selected copy</span>
+                        <div className={`sim-thumb is-${activeSimCand.tone}`}>
+                          <span className="sim-thumb-label">{activeSimCand.dims}</span>
+                        </div>
+                        <span className="sim-card-meta">{activeSimCand.name} · {formatSize(activeSimCand.mb)}</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+            <div className="demo-actions">
+              <span className="demo-selected">{simTicked.length} {simTicked.length === 1 ? 'picture' : 'pictures'} selected</span>
+              <button type="button" className="btn btn-primary" disabled={!simTicked.length} onClick={doSimilar}>
                 Send to Recycle Bin
               </button>
             </div>
@@ -301,23 +434,26 @@ export default function Demo() {
               <p className="demo-empty">Nothing matches both filters.</p>
             ) : (
               <ul className="demo-list">
-                {large.map(f => (
-                  <li key={f.name} className="demo-row">
-                    <input
-                      type="checkbox"
-                      id={`l-${f.name}`}
-                      checked={largeTicked.has(f.name)}
-                      onChange={() => toggleIn(setLargeTicked, f.name)}
-                    />
-                    <label htmlFor={`l-${f.name}`} className="mono demo-name">{f.name}</label>
-                    <span className="demo-size">{formatSize(f.mb)} · {f.ageDays} days old</span>
-                    <span className="demo-dest">{leftoverReason(f)}</span>
-                  </li>
-                ))}
+                {large.map(f => {
+                  const reason = leftoverReason(f);
+                  return (
+                    <li key={f.name} className="demo-row">
+                      <input
+                        type="checkbox"
+                        id={`l-${f.name}`}
+                        checked={largeTicked.has(f.name)}
+                        onChange={() => toggleIn(setLargeTicked, f.name)}
+                      />
+                      <label htmlFor={`l-${f.name}`} className="mono demo-name">{f.name}</label>
+                      <span className="demo-size">{formatSize(f.mb)} · {f.ageDays} days old</span>
+                      <span className="demo-dest">{reason ? <span className="demo-tag">{reason}</span> : null}</span>
+                    </li>
+                  );
+                })}
               </ul>
             )}
             <div className="demo-actions">
-              <span className="demo-selected">{largeCount} files selected</span>
+              <span className="demo-selected">{largeCount} {largeCount === 1 ? 'file' : 'files'} selected</span>
               <button type="button" className="btn btn-primary" disabled={!largeCount} onClick={doLarge}>
                 Send to Recycle Bin
               </button>
@@ -328,10 +464,10 @@ export default function Demo() {
         {tab === 'empty' && (
           <>
             <p className="demo-lead">
-              Folders with no files at any depth. desktop.ini and Thumbs.db do not count. The deepest folders go first.
+              Folders with no files at any depth. desktop.ini and Thumbs.db do not count. Deepest folders go first.
             </p>
             {emptyLeft.length === 0 ? (
-              <p className="demo-empty">Nothing to clean. Nice.</p>
+              <p className="demo-empty">No empty folders left.</p>
             ) : (
               <ul className="demo-list">
                 {emptyLeft.map(p => (
@@ -343,7 +479,7 @@ export default function Demo() {
               </ul>
             )}
             <div className="demo-actions">
-              <span className="demo-selected">{emptyTicked.length} folders selected</span>
+              <span className="demo-selected">{emptyTicked.length} {emptyTicked.length === 1 ? 'folder' : 'folders'} selected</span>
               <button type="button" className="btn btn-primary" disabled={!emptyTicked.length} onClick={doEmpty}>
                 Send to Recycle Bin
               </button>
@@ -354,10 +490,10 @@ export default function Demo() {
 
       <div className="demo-foot">
         <p className="demo-status" role="status">
-          {status || (binned.length || gone.dupes.size || gone.empty.size
+          {status || (binned.length || gone.dupes.size || gone.sim.size || gone.empty.size
             ? ''
-            : 'This is a simulation in your browser. It moves no real files.')}
-          {binned.length > 0 && ` In the demo's Recycle Bin: ${binned.length} ${binned.length === 1 ? 'item' : 'items'}, ${formatSize(binMb)}. In the real app you restore items from the Windows Recycle Bin.`}
+            : 'Simulation in your browser. It moves no real files.')}
+          {binned.length > 0 && ` Demo Recycle Bin: ${binned.length} ${binned.length === 1 ? 'item' : 'items'}, ${formatSize(binMb)}. In the app, restore items from the Windows Recycle Bin.`}
         </p>
         <div className="demo-tools">
           <label className="link-button demo-pick">

@@ -9,8 +9,8 @@ pub fn card_frame(p: Palette) -> egui::Frame {
     egui::Frame::new()
         .fill(p.surface)
         .stroke(Stroke::new(1.0_f32, p.border))
-        .corner_radius(CornerRadius::same(10))
-        .inner_margin(Margin::same(18))
+        .corner_radius(CornerRadius::same(12))
+        .inner_margin(Margin::same(20))
         .shadow(p.card_shadow)
 }
 
@@ -25,18 +25,18 @@ pub fn subtle_card_frame(p: Palette) -> egui::Frame {
 pub fn screen_header(ui: &mut Ui, p: Palette, title: &str, subtitle: &str, right: impl FnOnce(&mut Ui)) {
     ui.horizontal(|ui| {
         ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
             ui.label(
                 egui::RichText::new(title)
-                    .size(26.0)
+                    .size(24.0)
                     .strong()
                     .color(p.text),
             );
-            ui.add_space(2.0);
             ui.label(egui::RichText::new(subtitle).size(13.0).color(p.text_muted));
         });
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), right);
     });
-    ui.add_space(10.0);
+    ui.add_space(16.0);
 }
 
 #[derive(Clone, Copy)]
@@ -51,7 +51,7 @@ pub fn button(ui: &mut Ui, p: Palette, kind: BtnKind, icon: Option<Icon>, text: 
     let icon_w = if icon.is_some() { 20.0 } else { 0.0 };
     let font = FontId::proportional(13.5);
     let galley = ui.painter().layout_no_wrap(text.to_owned(), font.clone(), p.text);
-    let size = vec2(galley.size().x + icon_w + 26.0, 34.0);
+    let size = vec2(galley.size().x + icon_w + 24.0, 36.0);
     let (rect, resp) = ui.allocate_exact_size(size, if enabled { Sense::click() } else { Sense::hover() });
     if enabled && resp.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -75,9 +75,9 @@ pub fn button(ui: &mut Ui, p: Palette, kind: BtnKind, icon: Option<Icon>, text: 
     };
 
     let painter = ui.painter();
-    painter.rect_filled(rect, CornerRadius::same(6), fill);
+    painter.rect_filled(rect, CornerRadius::same(8), fill);
     if border != Color32::TRANSPARENT {
-        painter.rect_stroke(rect, CornerRadius::same(6), Stroke::new(1.0_f32, border), StrokeKind::Inside);
+        painter.rect_stroke(rect, CornerRadius::same(8), Stroke::new(1.0_f32, border), StrokeKind::Inside);
     }
 
     let content_w = galley.size().x + icon_w;
@@ -94,9 +94,9 @@ pub fn button(ui: &mut Ui, p: Palette, kind: BtnKind, icon: Option<Icon>, text: 
 pub fn badge(ui: &mut Ui, _p: Palette, text: &str, bg: Color32, fg: Color32) {
     let font = FontId::proportional(11.5);
     let galley = ui.painter().layout_no_wrap(text.to_owned(), font.clone(), fg);
-    let size = vec2(galley.size().x + 14.0, 21.0);
+    let size = vec2(galley.size().x + 12.0, 20.0);
     let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-    ui.painter().rect_filled(rect, CornerRadius::same(11), bg);
+    ui.painter().rect_filled(rect, CornerRadius::same(4), bg);
     ui.painter().text(rect.center(), Align2::CENTER_CENTER, text, font, fg);
 }
 
@@ -109,28 +109,28 @@ pub fn nav_item(
     active: bool,
 ) -> Response {
     let w = ui.available_width();
-    let (rect, resp) = ui.allocate_exact_size(vec2(w, 38.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(w, 36.0), Sense::click());
     if resp.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
     let painter = ui.painter();
     if active {
-        painter.rect_filled(rect, CornerRadius::same(7), p.surface_hover);
+        painter.rect_filled(rect, CornerRadius::same(8), p.surface_hover);
         let pill = Rect::from_min_max(
-            pos2(rect.left() + 3.0, rect.top() + 9.0),
-            pos2(rect.left() + 6.5, rect.bottom() - 9.0),
+            pos2(rect.left() + 4.0, rect.top() + 8.0),
+            pos2(rect.left() + 7.0, rect.bottom() - 8.0),
         );
         painter.rect_filled(pill, CornerRadius::same(2), p.accent);
     } else if resp.hovered() {
-        painter.rect_filled(rect, CornerRadius::same(7), p.surface_hover.gamma_multiply(0.65));
+        painter.rect_filled(rect, CornerRadius::same(8), p.surface_hover.gamma_multiply(0.65));
     }
 
     let fg = if active { p.text } else { p.text_muted };
-    let ic_fg = if active { p.accent } else { p.text_muted };
-    let ic_rect = Rect::from_center_size(pos2(rect.left() + 24.0, rect.center().y), vec2(17.0, 17.0));
+    let ic_fg = if active { p.accent } else { p.text_subtle };
+    let ic_rect = Rect::from_center_size(pos2(rect.left() + 24.0, rect.center().y), vec2(16.0, 16.0));
     icons::paint(painter, ic_rect, icon, ic_fg);
     painter.text(
-        pos2(rect.left() + 42.0, rect.center().y),
+        pos2(rect.left() + 40.0, rect.center().y),
         Align2::LEFT_CENTER,
         label,
         FontId::proportional(13.5),
@@ -139,20 +139,21 @@ pub fn nav_item(
     if let Some(n) = count {
         if n > 0 {
             let txt = if n > 9999 { "9999+".into() } else { format_num(n as u64) };
-            let g = painter.layout_no_wrap(txt.clone(), FontId::proportional(11.0), p.text_muted);
-            let pill_w = (g.size().x + 12.0).max(22.0);
-            let badge_r = Rect::from_center_size(pos2(rect.right() - 10.0 - pill_w * 0.5, rect.center().y), vec2(pill_w, 19.0));
+            let font = FontId::monospace(11.0);
+            let g = painter.layout_no_wrap(txt.clone(), font.clone(), p.text_muted);
+            let pill_w = (g.size().x + 8.0).max(20.0);
+            let badge_r = Rect::from_center_size(pos2(rect.right() - 8.0 - pill_w * 0.5, rect.center().y), vec2(pill_w, 20.0));
             painter.rect_filled(
                 badge_r,
-                CornerRadius::same(10),
-                if active { p.accent_soft } else { p.surface },
+                CornerRadius::same(4),
+                if active { p.accent_soft } else { Color32::TRANSPARENT },
             );
             painter.text(
                 badge_r.center(),
                 Align2::CENTER_CENTER,
                 txt,
-                FontId::proportional(11.0),
-                if active { p.accent_text } else { p.text_muted },
+                font,
+                if active { p.accent_text } else { p.text_subtle },
             );
         }
     }
@@ -218,17 +219,18 @@ pub fn checkbox_visual(painter: &egui::Painter, p: Palette, rect: Rect, checked:
 }
 
 pub fn empty_state(ui: &mut Ui, p: Palette, icon: Icon, title: &str, body: &str, action: Option<(&str, &mut bool)>) {
-    ui.add_space(36.0);
+    ui.add_space(48.0);
     ui.vertical_centered(|ui| {
-        let (rect, _) = ui.allocate_exact_size(vec2(52.0, 52.0), Sense::hover());
-        ui.painter().rect_filled(rect, CornerRadius::same(14), p.accent_soft);
-        icons::paint(ui.painter(), rect.shrink(14.0), icon, p.accent_text);
+        let (rect, _) = ui.allocate_exact_size(vec2(48.0, 48.0), Sense::hover());
+        ui.painter().rect_filled(rect, CornerRadius::same(12), p.surface_alt);
+        ui.painter().rect_stroke(rect, CornerRadius::same(12), Stroke::new(1.0_f32, p.border), StrokeKind::Inside);
+        icons::paint(ui.painter(), rect.shrink(12.0), icon, p.text_muted);
         ui.add_space(12.0);
-        ui.label(egui::RichText::new(title).size(18.0).strong().color(p.text));
+        ui.label(egui::RichText::new(title).size(17.0).strong().color(p.text));
         ui.add_space(4.0);
         ui.label(egui::RichText::new(body).size(13.0).color(p.text_muted));
         if let Some((label, clicked)) = action {
-            ui.add_space(14.0);
+            ui.add_space(16.0);
             if button(ui, p, BtnKind::Primary, None, label, true).clicked() {
                 *clicked = true;
             }

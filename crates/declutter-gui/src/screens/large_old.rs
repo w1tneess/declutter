@@ -56,7 +56,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
         ui,
         p,
         "Large & old files",
-        "Big or long-untouched files plus likely leftovers. Nothing is preselected — review before sending to the Bin.",
+        "Big or long-untouched files plus likely leftovers. Nothing is preselected",
         |ui| {
             let can_export = !shown_large.is_empty() || !shown_left.is_empty();
             if widgets::button(ui, p, BtnKind::Secondary, Some(Icon::Export), "Export CSV", can_export).clicked() {
@@ -144,27 +144,29 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                         ui.label(egui::RichText::new(title).size(15.0).strong().color(p.text));
                         ui.add_space(10.0);
                         let max_b = entries.iter().map(|e| e.bytes).max().unwrap_or(1).max(1) as f32;
-                        for entry in entries.iter().take(10) {
+                        for (i, entry) in entries.iter().take(10).enumerate() {
                             let label = if is_folder {
                                 widgets::rel_path(&entry.name, folder.as_deref())
                             } else {
                                 &entry.name
                             };
                             ui.horizontal(|ui| {
-                                ui.label(egui::RichText::new(label).size(13.0).color(p.text));
+                                ui.label(egui::RichText::new(label).size(13.0).color(if i == 0 { p.text } else { p.text_muted }));
                                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                     ui.label(
                                         egui::RichText::new(format!("{} · {}", human_size(entry.bytes as f64), widgets::plural(entry.files as usize, "file")))
-                                            .size(12.0)
+                                            .monospace()
+                                            .size(11.5)
                                             .color(p.text_muted),
                                     );
                                 });
                             });
-                            let (bar_r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 7.0), Sense::hover());
-                            ui.painter().rect_filled(bar_r, CornerRadius::same(4), p.track);
+                            let (bar_r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 6.0), Sense::hover());
+                            ui.painter().rect_filled(bar_r, CornerRadius::same(3), p.track);
                             let frac = (entry.bytes as f32 / max_b).clamp(0.01, 1.0);
                             let fill = Rect::from_min_size(bar_r.min, vec2(bar_r.width() * frac, bar_r.height()));
-                            ui.painter().rect_filled(fill, CornerRadius::same(4), p.accent);
+                            let bar_c = if i == 0 { p.accent } else { p.border_strong };
+                            ui.painter().rect_filled(fill, CornerRadius::same(3), bar_c);
                             ui.add_space(8.0);
                         }
                     });
@@ -202,15 +204,15 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
     if app.results.large_old.as_ref().is_some_and(Vec::is_empty)
         && app.results.leftovers.as_ref().is_some_and(Vec::is_empty)
     {
-        widgets::empty_state(ui, p, Icon::Check, "Nothing matches. Nice.", "Try lowering the size or age filter if you expected more.", None);
+        widgets::empty_state(ui, p, Icon::Check, "Nothing matches", "Lower the size or age filter if you expected more", None);
         return;
     }
 
     ui.horizontal(|ui| {
         let te = ui.add(
             egui::TextEdit::singleline(&mut app.large_filter)
-                .hint_text("Filter by name or reason… (Ctrl+F)")
-                .desired_width(260.0),
+                .hint_text("Filter (Ctrl+F)")
+                .desired_width(240.0),
         );
         if app.focus_filter {
             te.request_focus();
@@ -222,7 +224,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
     let mut rows = Vec::new();
     if !shown_left.is_empty() {
         rows.push(Row::Head {
-            text: format!("Likely leftovers ({}) — check each one carefully before ticking.", shown_left.len()),
+            text: format!("Likely leftovers ({}): review each one before ticking", shown_left.len()),
             warning: true,
         });
         for x in &shown_left {
@@ -256,10 +258,10 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                 egui::ScrollArea::vertical()
                     .id_salt("large_scroll")
                     .auto_shrink([false, false])
-                    .show_rows(ui, 44.0, rows.len(), |ui, range| {
+                    .show_rows(ui, 40.0, rows.len(), |ui, range| {
                         for idx in range {
                             let row = &rows[idx];
-                            let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 44.0), Sense::hover());
+                            let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::hover());
                             match row {
                                 Row::Head { text, warning } => {
                                     ui.painter().rect_filled(rect, CornerRadius::ZERO, if *warning { p.warning_soft } else { p.surface_alt });
@@ -427,7 +429,7 @@ fn paint_file_row(
         pos2(pin_r.left() - 12.0, rect.center().y),
         Align2::RIGHT_CENTER,
         human_size(size as f64),
-        FontId::proportional(12.5),
+        FontId::monospace(12.0),
         p.text_muted,
     );
     let age_txt = format!("{} old", widgets::plural(widgets::days_old(mtime, now) as usize, "day"));
@@ -435,18 +437,18 @@ fn paint_file_row(
         pos2(pin_r.left() - 96.0, rect.center().y),
         Align2::RIGHT_CENTER,
         age_txt,
-        FontId::proportional(12.0),
+        FontId::monospace(11.5),
         p.text_subtle,
     );
     let mut max_name_x = (pin_r.left() - 180.0).max(rect.left() + 120.0);
     if let Some(why) = reason {
         let font = FontId::proportional(11.0);
         let g = ui.painter().layout_no_wrap(why.to_owned(), font.clone(), p.warning);
-        let bw = g.size().x + 14.0;
+        let bw = g.size().x + 12.0;
         let br = Rect::from_center_size(pos2(max_name_x - bw * 0.5, rect.center().y), vec2(bw, 20.0));
-        ui.painter().rect_filled(br, CornerRadius::same(10), p.warning_soft);
+        ui.painter().rect_filled(br, CornerRadius::same(4), p.warning_soft);
         ui.painter().text(br.center(), Align2::CENTER_CENTER, why, font, p.warning);
-        max_name_x = (br.left() - 10.0).max(rect.left() + 100.0);
+        max_name_x = (br.left() - 12.0).max(rect.left() + 100.0);
     }
     let name_r = Rect::from_min_max(pos2(rect.left() + 48.0, rect.top()), pos2(max_name_x, rect.bottom()));
     ui.painter().with_clip_rect(name_r).text(

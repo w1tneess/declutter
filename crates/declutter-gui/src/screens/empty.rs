@@ -26,7 +26,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
         ui,
         p,
         "Empty folders",
-        "Folders containing no files at any depth (desktop.ini and Thumbs.db ignored). Removed deepest first.",
+        "Folders containing no files at any depth (desktop.ini and Thumbs.db ignored). Removed deepest first",
         |ui| {
             if widgets::button(ui, p, BtnKind::Secondary, Some(Icon::Export), "Export CSV", !visible.is_empty()).clicked() {
                 app.export_csv("empty-folders", ExportPayload::EmptyDirs { dirs: visible.clone() });
@@ -49,15 +49,15 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
     }
 
     if app.results.empty_dirs.as_ref().is_some_and(Vec::is_empty) {
-        widgets::empty_state(ui, p, Icon::Check, "No empty folders. Nice.", "Every folder here holds files or is protected.", None);
+        widgets::empty_state(ui, p, Icon::Check, "No empty folders", "Every folder here holds files or is protected", None);
         return;
     }
 
     ui.horizontal(|ui| {
         let te = ui.add(
             egui::TextEdit::singleline(&mut app.empty_filter)
-                .hint_text("Filter by folder name… (Ctrl+F)")
-                .desired_width(260.0),
+                .hint_text("Filter (Ctrl+F)")
+                .desired_width(240.0),
         );
         if app.focus_filter {
             te.request_focus();
@@ -86,11 +86,11 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                 egui::ScrollArea::vertical()
                     .id_salt("empty_scroll")
                     .auto_shrink([false, false])
-                    .show_rows(ui, 42.0, visible.len(), |ui, range| {
+                    .show_rows(ui, 40.0, visible.len(), |ui, range| {
                         for idx in range {
                             let d = &visible[idx];
                             let checked = app.empty_sel.contains(d);
-                            let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 42.0), Sense::hover());
+                            let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::hover());
                             let pin_r = Rect::from_center_size(pos2(rect.right() - 26.0, rect.center().y), vec2(26.0, 26.0));
                             let row_resp = ui.interact(
                                 Rect::from_min_max(rect.min, pos2(pin_r.left() - 6.0, rect.bottom())),

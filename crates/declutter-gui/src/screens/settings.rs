@@ -13,7 +13,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
             ui,
             p,
             "Settings",
-            "Every change saves locally to %LOCALAPPDATA%\\Declutter. Zero telemetry, zero network.",
+            "Changes save locally to %LOCALAPPDATA%\\Declutter. No telemetry, no network calls",
             |_ui| {},
         );
 
@@ -46,7 +46,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
             });
         });
 
-        ui.add_space(12.0);
+        ui.add_space(16.0);
 
         // Start-up, Reminder & Explorer integration
         widgets::card_frame(p).show(ui, |ui| {
@@ -133,7 +133,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
             }
         });
 
-        ui.add_space(12.0);
+        ui.add_space(16.0);
 
         // Scanning defaults
         widgets::card_frame(p).show(ui, |ui| {
@@ -164,7 +164,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
             });
         });
 
-        ui.add_space(12.0);
+        ui.add_space(16.0);
 
         // Never touch (BOTH folder AND file pinning!)
         widgets::card_frame(p).show(ui, |ui| {
@@ -216,7 +216,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
             }
         });
 
-        ui.add_space(12.0);
+        ui.add_space(16.0);
 
         // Sort presets + FIXED editor
         widgets::card_frame(p).show(ui, |ui| {
@@ -402,7 +402,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
             }
         });
 
-        ui.add_space(12.0);
+        ui.add_space(16.0);
 
         // Space & Recycle Bin
         widgets::card_frame(p).show(ui, |ui| {
@@ -454,14 +454,14 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
             });
         });
 
-        ui.add_space(12.0);
+        ui.add_space(16.0);
 
         // Diagnostics & About
         widgets::card_frame(p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.label(egui::RichText::new(format!("About Declutter {}", app.version)).size(15.5).strong().color(p.text));
             ui.label(
-                egui::RichText::new("Pure Rust native Windows desktop app. MIT License. Local rotating log holds counts and errors only — never file contents, never sent anywhere.")
+                egui::RichText::new("Native Rust app for Windows 10 and 11 (MIT License). Rotating local logs store counts and errors only, never file contents.")
                     .size(12.5)
                     .color(p.text_muted),
             );

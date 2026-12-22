@@ -57,7 +57,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
         ui,
         p,
         "Duplicates",
-        "Identical files verified by SHA-256 (NTFS hard links excluded). Oldest copy stays unless you pick another.",
+        "Identical files matched by SHA-256 (NTFS hard links excluded). Oldest copy stays unless you pick another",
         |ui| {
             let can_export = !shown_groups.is_empty() || !shown_redl.is_empty();
             if widgets::button(ui, p, BtnKind::Secondary, Some(Icon::Export), "Export CSV", can_export).clicked() {
@@ -81,8 +81,8 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
         ui.horizontal(|ui| {
             let te = ui.add(
                 egui::TextEdit::singleline(&mut app.dup_filter)
-                    .hint_text("Filter by name or folder… (Ctrl+F)")
-                    .desired_width(260.0),
+                    .hint_text("Filter (Ctrl+F)")
+                    .desired_width(240.0),
             );
             if app.focus_filter {
                 te.request_focus();
@@ -109,7 +109,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
     if app.results.duplicates.as_ref().is_some_and(Vec::is_empty)
         && app.results.redownloads.as_ref().is_some_and(Vec::is_empty)
     {
-        widgets::empty_state(ui, p, Icon::Check, "No duplicates found. Nice.", "Every file here has unique content.", None);
+        widgets::empty_state(ui, p, Icon::Check, "No duplicates found", "Every file scanned has unique content", None);
         return;
     }
 
@@ -161,10 +161,10 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                     egui::ScrollArea::vertical()
                         .id_salt("dup_scroll")
                         .auto_shrink([false, false])
-                        .show_rows(ui, 44.0, rows.len(), |ui, range| {
+                        .show_rows(ui, 40.0, rows.len(), |ui, range| {
                             for idx in range {
                                 let row = &rows[idx];
-                                let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 44.0), Sense::hover());
+                                let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::hover());
                                 match row {
                                     Row::DupHead { idx: gi, name, count, size } => {
                                         ui.painter().rect_filled(rect, CornerRadius::ZERO, p.surface_alt);
@@ -211,7 +211,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                                         widgets::checkbox_visual(ui.painter(), p, cb_r, checked, kept);
 
                                         if kept {
-                                            ui.painter().rect_filled(keep_r, CornerRadius::same(12), p.accent_soft);
+                                            ui.painter().rect_filled(keep_r, CornerRadius::same(6), p.accent_soft);
                                             ui.painter().text(keep_r.center(), Align2::CENTER_CENTER, "Keep", FontId::proportional(11.5), p.accent_text);
                                         } else if let Some(ref kr) = keep_resp {
                                             if kr.hovered() {
@@ -242,7 +242,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                                             pos2(keep_r.left() - 12.0, rect.center().y),
                                             Align2::RIGHT_CENTER,
                                             age_txt,
-                                            FontId::proportional(12.0),
+                                            FontId::monospace(11.5),
                                             p.text_subtle,
                                         );
 
@@ -280,7 +280,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                                         ui.painter().text(
                                             pos2(rect.left() + 16.0, rect.center().y),
                                             Align2::LEFT_CENTER,
-                                            format!("Possible re-downloads ({count}) — similar size, not identical. Nothing is preselected; original stays."),
+                                            format!("Possible re-downloads ({count}): similar size, not identical. Never preselected; original stays"),
                                             FontId::proportional(12.0),
                                             p.warning,
                                         );
@@ -307,7 +307,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                                             pos2(pin_r.left() - 12.0, rect.center().y),
                                             Align2::RIGHT_CENTER,
                                             diff,
-                                            FontId::proportional(12.0),
+                                            FontId::monospace(11.5),
                                             p.warning,
                                         );
                                         let max_x = (pin_r.left() - 180.0).max(rect.left() + 120.0);

@@ -38,7 +38,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
         ui,
         p,
         "Similar images",
-        "Visually alike pictures (bursts, edits, resized copies). Compare side by side; at least one per group stays.",
+        "Visually alike pictures such as bursts, edits and resized copies. At least one per group stays",
         |ui| {
             if widgets::button(ui, p, BtnKind::Secondary, Some(Icon::Export), "Export CSV", !shown_groups.is_empty()).clicked() {
                 let groups: Vec<SimilarGroup> = shown_groups.iter().map(|(_, g)| g.clone()).collect();
@@ -80,15 +80,15 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
     }
 
     if app.results.similar.as_ref().is_some_and(Vec::is_empty) {
-        widgets::empty_state(ui, p, Icon::Check, "No similar pictures found. Nice.", "No resized, compressed or burst matches were detected.", None);
+        widgets::empty_state(ui, p, Icon::Check, "No similar pictures found", "No resized, compressed or burst matches were detected", None);
         return;
     }
 
     ui.horizontal(|ui| {
         let te = ui.add(
             egui::TextEdit::singleline(&mut app.sim_filter)
-                .hint_text("Filter by name or folder… (Ctrl+F)")
-                .desired_width(260.0),
+                .hint_text("Filter (Ctrl+F)")
+                .desired_width(240.0),
         );
         if app.focus_filter {
             te.request_focus();
@@ -125,10 +125,10 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                 egui::ScrollArea::vertical()
                     .id_salt("sim_scroll")
                     .auto_shrink([false, false])
-                    .show_rows(ui, 44.0, rows.len(), |ui, range| {
+                    .show_rows(ui, 40.0, rows.len(), |ui, range| {
                         for idx in range {
                             let row = &rows[idx];
-                            let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 44.0), Sense::hover());
+                            let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::hover());
                             match row {
                                 Row::Head { gi, count } => {
                                     ui.painter().rect_filled(rect, CornerRadius::ZERO, p.surface_alt);
@@ -176,7 +176,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                                         pos2(pin_r.left() - 10.0, rect.center().y),
                                         Align2::RIGHT_CENTER,
                                         format!("{}×{} · {} · {tag}", file.width, file.height, human_size(file.size as f64)),
-                                        FontId::proportional(11.5),
+                                        FontId::monospace(11.0),
                                         p.text_subtle,
                                     );
                                     let max_x = (pin_r.left() - 190.0).max(rect.left() + 100.0);

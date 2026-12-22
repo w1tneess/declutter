@@ -8,57 +8,75 @@ const REPO = 'https://github.com/w1tneess/declutter';
 const TOOLS = [
   {
     name: 'Sort by type',
-    does: 'Moves loose files from the top of a folder into Images, Documents, Videos, Audio, Archives, Installers, Code and Other. Screenshots and chat pictures go into Images/Screenshots and Images/Chat.',
-    holds: 'Shortcuts and .ini files stay put. So do downloads in progress and files touched in the last 24 hours (a setting, 0 to 72). A name clash becomes name (1); nothing is overwritten.',
+    does: 'Moves loose top-level files into Images, Documents, Videos, Audio, Archives, Installers, Code and Other, or follows a custom preset (Downloads, Photos, Work, or your own).',
+    holds: 'Shortcuts and .ini files stay put, along with unfinished downloads and files touched in the last 24 hours (configurable, 0 to 72). Name clashes become name (1); nothing is overwritten.',
   },
   {
     name: 'Duplicates',
-    does: 'Finds files with the same size, the same first and last 64 KB, and then the same SHA-256 hash.',
-    holds: 'The oldest copy is kept unless you pick another, and at least one copy always stays. Possible re-downloads such as report (1).pdf are listed apart and never ticked for you.',
+    does: 'Finds identical files by checking size, then the first and last 64 KB, and then SHA-256. NTFS hard links are excluded so linked copies are not flagged as wasted space.',
+    holds: 'The oldest copy is kept by default unless you pick another, and at least one copy always stays. Possible re-downloads such as report (1).pdf are listed apart and never ticked for you.',
+  },
+  {
+    name: 'Similar images',
+    does: 'Optional check that groups visually alike pictures such as bursts, edits and resized copies using perceptual hashes, cached locally after the first scan. Shows side-by-side previews.',
+    holds: 'Off by default so scans stay fast. Nothing is ticked for you, and at least one picture in each group stays.',
   },
   {
     name: 'Large & old',
-    does: 'Lists files by size and age. Both filters must match, and 0 turns a filter off.',
-    holds: 'Nothing is ticked for you. Likely leftovers (unpacked zips, installers over 7 days old in Downloads, unfinished downloads over 3 days old) are marked, not selected.',
+    does: 'Lists files matching both a size filter and an age filter (0 turns either off), alongside a space breakdown by biggest folders and file types.',
+    holds: 'Nothing is ticked for you. Likely leftovers (already unpacked zips, installers over 7 days old in Downloads, unfinished downloads over 3 days old) are marked, not selected.',
   },
   {
     name: 'Empty folders',
-    does: 'Finds folders with no files at any depth. desktop.ini and Thumbs.db do not count.',
-    holds: 'The deepest folders go first, and each goes to the Recycle Bin.',
+    does: 'Finds folders with no files at any depth. desktop.ini and Thumbs.db do not count as files.',
+    holds: 'Removes deepest folders first and re-checks right before moving each folder to the Recycle Bin.',
   },
 ];
 
+const ALSO_BUILT_IN = [
+  ['Drag and drop', 'Drop any folder from File Explorer directly onto the window to load it.'],
+  ['Right-click menu', 'Optional per-user "Tidy with Declutter" entry in Explorer, with no administrator prompt.'],
+  ['Row-level pinning', 'Pin any individual file or folder straight from a result list to add it to Never touch.'],
+  ['Weekly reminder', 'Optional scan-only Task Scheduler check (Mondays 09:00) that notifies you without changing files.'],
+  ['CSV exports', 'Export visible Sort, Duplicates, Re-downloads, Similar images, Large & old, Leftovers, or Empty folders rows.'],
+  ['Local diagnostics', 'Rotating log in %LOCALAPPDATA%\\Declutter\\logs stores counts and errors only, never file contents.'],
+  ['Keyboard shortcuts', 'Jump tabs with Ctrl+1 to Ctrl+7, focus the filter with Ctrl+F, select visible items with Ctrl+A.'],
+  ['Pure Rust binary', 'Native desktop window with no WebView2 runtime, no bundled browser, and no background service.'],
+];
+
 const STEPS = [
-  ['Choose a folder', 'Pick Downloads, Desktop or Documents, or browse to any other folder.'],
-  ['Scan', 'All four checks run in the background. You can cancel at any time.'],
-  ['Review', 'Each tool lists what it found. Tick or untick anything.'],
-  ['Confirm', 'A dialog states the exact number of files and where they go before anything changes.'],
+  ['Choose a folder', 'Pick Downloads, Desktop or Documents, browse, drop a folder onto the window, or right-click a folder in Explorer.'],
+  ['Scan', 'Checks run in the background with progress and a Cancel button.'],
+  ['Review', 'Filter, compare image previews side by side, pin items to skip, and tick or untick anything.'],
+  ['Confirm', 'A dialog states the exact count and destination before anything changes.'],
 ];
 
 const LEAVES_ALONE = [
   'Drive roots, your home folder, Windows, Program Files, ProgramData and AppData',
   'Code projects (.git, node_modules, .venv, package.json, .sln and similar) and portable-app folders',
   'Symlinks, junctions, hidden files and hidden folders',
+  'NTFS hard links during duplicate checks',
   'Downloads in progress',
   'OneDrive online-only files. They are never read, so nothing gets downloaded',
-  'Anything you pin under "Never touch"',
+  'Any file or folder pinned under "Never touch"',
 ];
 
 const FAQ = [
+  ['What changed in the pure-Rust version?', 'Declutter 1.0 replaces the earlier Python and Tauri builds with a single native Rust desktop executable. It needs no WebView2 runtime, adds perceptual similar-image matching with side-by-side previews, custom sort presets, drag-and-drop, row-level pinning, NTFS hard-link detection, an optional Explorer context menu, and local diagnostic logs.'],
   ['Can Declutter permanently destroy my files?', 'Removals go to the Windows Recycle Bin on local fixed drives, where you can restore them. On USB sticks and network drives removals are refused, because those drives may have no Recycle Bin.'],
-  ['How does Undo work?', 'Declutter logs the moves of your most recent sort. Undo last sort puts those files back and removes the empty folders it made. A file that changed since the sort is skipped and reported. Undo covers the last sort only. To bring back something sent to the Recycle Bin, restore it from the Recycle Bin.'],
-  ['What if a file with the same name already exists?', 'Declutter never overwrites. The file being moved gets a counter instead, for example photo (1).jpg.'],
-  ['Does it download my OneDrive online-only files?', 'No. Online-only placeholders are never read, moved or removed, so nothing is downloaded. Other cloud drives are not supported.'],
-  ['How are duplicates found?', 'By content, not by name. Files must have the same size, the same first and last 64 KB, and then the same SHA-256 hash. The oldest copy is kept by default and at least one copy always remains.'],
-  ['What are likely leftovers and possible re-downloads?', 'Large & old marks likely leftovers: zips already unpacked next to them, installers over 7 days old in Downloads, and unfinished downloads over 3 days old. Duplicates lists possible re-downloads such as report (1).pdf. Neither is ever ticked for you.'],
-  ['Where does Declutter keep its data?', 'Settings and the undo log are in %LOCALAPPDATA%\\Declutter. The installer adds a Start menu entry and an uninstall entry for your account.'],
-  ['Does the app use the internet?', 'No. The app makes no network connections and has no telemetry. This website makes one request, to GitHub, to show the latest release.'],
-  ['Does it need administrator rights?', 'No. It installs for your account only, with no UAC prompt.'],
-  ['Does it work on USB drives and network folders?', 'You can scan and sort there. Removing files is refused on those drives.'],
+  ['How does Undo work?', 'Declutter logs the moves of your most recent sort. Undo last sort puts those files back and removes empty folders created by that sort. Any file changed since the sort is skipped and reported. Undo covers the last sort only; restore removed items from the Recycle Bin.'],
+  ['What if a file with the same name already exists?', 'Declutter never overwrites. The moved file gets a counter instead, for example photo (1).jpg.'],
+  ['Does it download my OneDrive online-only files?', 'No. Online-only placeholders are never read, moved or removed, so nothing gets downloaded. Other cloud drives are not supported.'],
+  ['How are duplicates and similar images different?', 'Duplicates match identical content using size, first and last 64 KB, and SHA-256 (hard links excluded). Similar images is an optional check that uses perceptual hashes to group bursts, edits, and resized copies so you can compare them side by side. In both tools, at least one file per group stays.'],
+  ['How do sort presets work?', 'Declutter ships with Standard (by type) plus Downloads, Photos and Work presets. You can copy any built-in preset or create your own extension rules in Settings. Custom rules apply on the next scan and leave unmatched files alone.'],
+  ['Where does Declutter keep its data?', 'Settings, presets, hash caches, the undo log and rotating diagnostic logs live in %LOCALAPPDATA%\\Declutter. Diagnostic logs record counts and errors only, never file contents.'],
+  ['Does the app use the internet?', 'No. The app makes no network connections and has no telemetry. This website makes one request, to api.github.com, to read the latest release metadata.'],
+  ['Does it need administrator rights?', 'No. Run Declutter.exe directly or extract the portable zip. Both the optional Explorer right-click menu and the weekly reminder are registered for your user account only.'],
+  ['Why does Windows SmartScreen or Smart App Control warn about it?', 'Release builds are not code-signed yet. SmartScreen warns about an unknown publisher (choose More info, then Run anyway). If Smart App Control is enabled, Windows blocks unsigned apps with no per-app override. Builds run in public on GitHub Actions with SHA-256 checksums.'],
 ];
 
 const DownloadIcon = () => (
-  <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M10 3v9m0 0 3.5-3.5M10 12 6.5 8.5M4 16h12" />
   </svg>
 );
@@ -73,11 +91,11 @@ export default function App() {
       <header className="site-nav">
         <div className="wrap nav-row">
           <a href="#top" className="brand" aria-label="Declutter, back to top">
-            <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
-              <rect width="32" height="32" rx="8" fill="#0071E3" />
-              <path d="M9 10a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2v-3Z" fill="#fff" />
-              <rect x="9" y="17" width="6" height="7" rx="2" fill="#fff" fillOpacity=".7" />
-              <rect x="17" y="17" width="6" height="7" rx="2" fill="#fff" fillOpacity=".7" />
+            <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+              <rect width="32" height="32" rx="7" fill="var(--accent)" />
+              <rect x="7" y="7" width="18" height="8" rx="2" fill="var(--on-accent)" />
+              <rect x="7" y="17" width="8" height="8" rx="2" fill="var(--on-accent)" fillOpacity=".72" />
+              <rect x="17" y="17" width="8" height="8" rx="2" fill="var(--on-accent)" fillOpacity=".72" />
             </svg>
             <span>Declutter</span>
           </a>
@@ -97,19 +115,25 @@ export default function App() {
         <section className="hero" id="top">
           <div className="wrap hero-grid">
             <div className="hero-copy">
-              <h1>Tidy a messy folder. Check every change first.</h1>
+              <h1>Tidy a messy folder, check every change first</h1>
               <p className="lead">
-                Declutter sorts loose files, finds duplicates and large old files, and spots empty folders. It shows what it will do, asks before it does it, and sends removals to the Recycle Bin.
+                Declutter sorts loose files, finds exact duplicates and similar images, spots large old files and empty folders, and sends removals to the Recycle Bin.
               </p>
               <div className="hero-actions">
-                <a href={release.setupUrl} className="btn btn-primary btn-large">
+                <a href={release.primaryUrl} className="btn btn-primary btn-large">
                   <DownloadIcon />
-                  Download for Windows{release.setupSize ? ` (${release.setupSize})` : ''}
+                  Download for Windows{release.primarySize ? ` (${release.primarySize})` : ''}
                 </a>
                 <a href={REPO} className="btn btn-quiet btn-large">View source</a>
               </div>
+              <p className="hero-meta">
+                <span>{release.version ? release.version : 'v1.0.0'}</span>
+                <span>Pure Rust</span>
+                <span>Windows 10 &amp; 11</span>
+                <span>MIT License</span>
+              </p>
               <p className="hero-fine">
-                {release.version ? `Version ${release.version}. ` : ''}Free and open source (MIT) for Windows 10 and 11. The app is not code-signed yet, so Windows SmartScreen shows &ldquo;Unknown publisher&rdquo;: choose <strong>More info</strong>, then <strong>Run anyway</strong>. With Smart App Control on, Windows will not start it.
+                Not code-signed yet, so Windows SmartScreen shows &ldquo;Unknown publisher&rdquo;: choose <strong>More info</strong>, then <strong>Run anyway</strong>. With Smart App Control turned on, Windows will not start unsigned apps.
               </p>
             </div>
             <HeroFolder />
@@ -118,9 +142,9 @@ export default function App() {
 
         <section className="band" id="try">
           <div className="wrap">
-            <h2>Try the four tools</h2>
+            <h2>Try the five tools</h2>
             <p className="section-lead">
-              Work through a sample Downloads folder. Every tool shows a preview, and every removal asks first, as it does in the app. This is a simulation in your browser: it moves no real files.
+              Work through a sample Downloads folder, switch sort presets, and compare simulated photo groups. Every action asks to confirm first, as it does in the app. This is a simulation in your browser and moves no real files.
             </p>
             <Demo />
           </div>
@@ -129,7 +153,7 @@ export default function App() {
         <section className="band" id="tools">
           <div className="wrap">
             <h2>What each tool does, and what it holds back</h2>
-            <div className="tool-table" role="table" aria-label="The four tools">
+            <div className="tool-table" role="table" aria-label="The five tools">
               <div className="tool-head" role="row">
                 <span role="columnheader">Tool</span>
                 <span role="columnheader">What it does</span>
@@ -140,6 +164,14 @@ export default function App() {
                   <h3 role="rowheader">{t.name}</h3>
                   <p role="cell">{t.does}</p>
                   <p role="cell">{t.holds}</p>
+                </div>
+              ))}
+            </div>
+            <div className="also-grid">
+              {ALSO_BUILT_IN.map(([title, text]) => (
+                <div className="also-item" key={title}>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
                 </div>
               ))}
             </div>
@@ -159,11 +191,11 @@ export default function App() {
               </ol>
               <h3>Undo and the Recycle Bin</h3>
               <p>
-                Removals go to the Windows Recycle Bin, on local fixed drives only. On USB sticks and network drives they are refused. <strong>Undo last sort</strong> puts back the files of your most recent sort; it does not bring back items from the Recycle Bin, so restore those from the Bin itself.
+                Removals go to the Windows Recycle Bin on local fixed drives only. On USB sticks and network drives removals are refused. <strong>Undo last sort</strong> puts back the files of your most recent sort; it does not restore items from the Recycle Bin, so bring those back from the Bin itself.
               </p>
               <h3>Where your data stays</h3>
               <p>
-                The app makes no network connections and has no telemetry. Settings and the undo log stay in <code className="mono">%LOCALAPPDATA%\Declutter</code>.
+                The app makes no network connections and has no telemetry. Settings, presets, hash caches, the undo log and rotating diagnostic logs (counts and errors only) stay in <code className="mono">%LOCALAPPDATA%\Declutter</code>.
               </p>
             </div>
             <div>
@@ -179,7 +211,7 @@ export default function App() {
           <div className="wrap">
             <h2>The app</h2>
             <p className="section-lead">
-              It follows your Windows light or dark setting. The screenshots show generated test files.
+              Follows your Windows light or dark setting, or switch manually in Settings. Screenshots below are from the earlier v1 interface using generated test files.
             </p>
             <div className="shots">
               <figure>
@@ -197,6 +229,9 @@ export default function App() {
         <section className="band" id="folders">
           <div className="wrap">
             <h2>Where sorted files go</h2>
+            <p className="section-lead">
+              Default Standard (by type) rules. Switch to Downloads, Photos, Work, or your own custom preset inside the app.
+            </p>
             <dl className="folders">
               {CATEGORIES.map(([name, exts]) => (
                 <div key={name} className="folders-row">
@@ -206,7 +241,7 @@ export default function App() {
               ))}
               <div className="folders-row">
                 <dt>Other</dt>
-                <dd>Any other extension, so nothing is left without a home. Shortcuts and .ini files are never moved.</dd>
+                <dd>Any other extension in Standard mode. Shortcuts (.lnk, .url) and .ini files are never moved.</dd>
               </div>
             </dl>
           </div>
@@ -220,24 +255,33 @@ export default function App() {
             </p>
             <div className="downloads">
               <div className="download-card">
-                <h3>Installer</h3>
-                <p>Installs for your account only, with no administrator rights. Adds a Start menu entry and an uninstaller.</p>
-                <a href={release.setupUrl} className="btn btn-primary">
+                <h3>{release.isInstaller ? 'Installer' : 'Standalone executable'}</h3>
+                <p>
+                  {release.isInstaller
+                    ? 'Installs for your account only, with no administrator rights.'
+                    : 'Single pure-Rust native binary. No WebView2 runtime, no installer, no administrator rights.'}
+                </p>
+                <a href={release.primaryUrl} className="btn btn-primary">
                   <DownloadIcon />
-                  Declutter-Setup.exe{release.setupSize ? ` (${release.setupSize})` : ''}
+                  {release.primaryName}{release.primarySize ? ` (${release.primarySize})` : ''}
                 </a>
               </div>
               <div className="download-card">
                 <h3>Portable zip</h3>
-                <p>Extract it anywhere, including a USB stick, and run Declutter.exe. Nothing is installed.</p>
+                <p>Extract anywhere and run Declutter.exe. Nothing is written outside %LOCALAPPDATA%\Declutter.</p>
                 <a href={release.portableUrl} className="btn btn-quiet">
                   <DownloadIcon />
-                  Declutter-portable.zip{release.portableSize ? ` (${release.portableSize})` : ''}
+                  {release.portableName}{release.portableSize ? ` (${release.portableSize})` : ''}
                 </a>
               </div>
             </div>
+            {release.checksumsUrl && (
+              <p className="checksum-note">
+                Verify downloads against <a href={release.checksumsUrl} className="mono">SHA256SUMS.txt</a> from the GitHub release.
+              </p>
+            )}
             <p className="smartscreen">
-              <strong>Windows may warn you the first time.</strong> Declutter is not code-signed, so SmartScreen shows &ldquo;Windows protected your PC&rdquo; and an unknown publisher. Choose <strong>More info</strong>, then <strong>Run anyway</strong>. If <strong>Smart App Control</strong> is on, Windows refuses to start unsigned apps and has no per-app override; Declutter will not ask you to turn that protection off. Signed releases are planned. The files are built in public on GitHub Actions and attached to the release, and the source and build scripts are in the <a href={REPO}>repository</a>.
+              <strong>Windows may warn you the first time.</strong> Declutter is not code-signed, so SmartScreen shows &ldquo;Windows protected your PC&rdquo; and an unknown publisher. Choose <strong>More info</strong>, then <strong>Run anyway</strong>. If <strong>Smart App Control</strong> is on, Windows refuses to start unsigned apps and has no per-app override; Declutter will not ask you to turn that protection off. Signed releases are planned. Files are built in public on GitHub Actions, and the source and workflows are in the <a href={REPO}>repository</a>.
             </p>
           </div>
         </section>
@@ -259,7 +303,7 @@ export default function App() {
 
       <footer className="site-footer">
         <div className="wrap footer-row">
-          <p>Declutter {release.version ?? ''} &middot; MIT License &middot; &copy; 2026 w1tneess</p>
+          <p>Declutter {release.version ?? 'v1.0.0'} &middot; MIT License &middot; &copy; 2026 w1tneess</p>
           <ul>
             <li><a href={REPO}>GitHub</a></li>
             <li><a href={`${REPO}/releases`}>Releases</a></li>

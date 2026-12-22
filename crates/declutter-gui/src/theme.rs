@@ -1,5 +1,5 @@
-//! Windows 11 Fluent-inspired palette, typography, and spacing tokens for Declutter.
-//! Loads crisp native Windows fonts (Segoe UI / Consolas) with bundled fallbacks.
+//! Calm Ink-tinted neutral palette, native Windows typography, and 4px spacing tokens for Declutter.
+//! Loads native Windows fonts (Segoe UI / Consolas) with bundled fallbacks.
 
 use std::sync::Arc;
 
@@ -44,44 +44,44 @@ impl Palette {
     pub fn light() -> Self {
         Self {
             dark: false,
-            bg: Color32::from_rgb(243, 245, 249),
-            sidebar: Color32::from_rgb(235, 239, 245),
+            bg: Color32::from_rgb(244, 246, 249),
+            sidebar: Color32::from_rgb(236, 240, 245),
             surface: Color32::WHITE,
-            surface_alt: Color32::from_rgb(248, 250, 252),
-            surface_hover: Color32::from_rgb(238, 242, 247),
-            surface_pressed: Color32::from_rgb(228, 233, 240),
-            selected: Color32::from_rgb(224, 238, 253),
-            border: Color32::from_rgb(222, 227, 234),
-            border_strong: Color32::from_rgb(176, 184, 196),
-            text: Color32::from_rgb(20, 24, 31),
-            text_muted: Color32::from_rgb(84, 92, 106),
-            text_subtle: Color32::from_rgb(112, 121, 136),
+            surface_alt: Color32::from_rgb(240, 243, 248),
+            surface_hover: Color32::from_rgb(232, 237, 244),
+            surface_pressed: Color32::from_rgb(222, 228, 238),
+            selected: Color32::from_rgb(226, 239, 252),
+            border: Color32::from_rgb(219, 225, 234),
+            border_strong: Color32::from_rgb(174, 183, 196),
+            text: Color32::from_rgb(18, 23, 32),
+            text_muted: Color32::from_rgb(76, 86, 104),
+            text_subtle: Color32::from_rgb(98, 109, 128),
             accent: Color32::from_rgb(0, 99, 177),
-            accent_hover: Color32::from_rgb(0, 82, 149),
-            accent_soft: Color32::from_rgb(226, 240, 253),
-            accent_text: Color32::from_rgb(0, 85, 153),
+            accent_hover: Color32::from_rgb(0, 78, 140),
+            accent_soft: Color32::from_rgb(228, 240, 252),
+            accent_text: Color32::from_rgb(0, 86, 154),
             on_accent: Color32::WHITE,
             danger: Color32::from_rgb(196, 43, 28),
             danger_hover: Color32::from_rgb(164, 34, 22),
-            danger_soft: Color32::from_rgb(253, 233, 231),
+            danger_soft: Color32::from_rgb(252, 235, 233),
             danger_text: Color32::from_rgb(168, 32, 20),
             on_danger: Color32::WHITE,
             warning: Color32::from_rgb(138, 83, 0),
-            warning_soft: Color32::from_rgb(254, 243, 214),
-            success: Color32::from_rgb(16, 118, 56),
-            track: Color32::from_rgb(214, 220, 228),
+            warning_soft: Color32::from_rgb(253, 244, 218),
+            success: Color32::from_rgb(22, 121, 63),
+            track: Color32::from_rgb(214, 220, 230),
             scrim: Color32::from_black_alpha(96),
             card_shadow: Shadow {
-                offset: [0, 2],
-                blur: 8,
+                offset: [0, 1],
+                blur: 3,
                 spread: 0,
                 color: Color32::from_black_alpha(12),
             },
             flyout_shadow: Shadow {
-                offset: [0, 10],
-                blur: 28,
+                offset: [0, 8],
+                blur: 24,
                 spread: 0,
-                color: Color32::from_black_alpha(44),
+                color: Color32::from_black_alpha(36),
             },
         }
     }
@@ -89,44 +89,39 @@ impl Palette {
     pub fn dark() -> Self {
         Self {
             dark: true,
-            bg: Color32::from_rgb(20, 22, 27),
-            sidebar: Color32::from_rgb(25, 28, 34),
-            surface: Color32::from_rgb(33, 37, 45),
-            surface_alt: Color32::from_rgb(28, 32, 39),
-            surface_hover: Color32::from_rgb(42, 47, 57),
-            surface_pressed: Color32::from_rgb(48, 54, 66),
-            selected: Color32::from_rgb(24, 52, 79),
-            border: Color32::from_rgb(52, 58, 69),
-            border_strong: Color32::from_rgb(84, 92, 108),
-            text: Color32::from_rgb(242, 244, 248),
-            text_muted: Color32::from_rgb(176, 183, 196),
-            text_subtle: Color32::from_rgb(138, 146, 162),
-            accent: Color32::from_rgb(88, 196, 255),
-            accent_hover: Color32::from_rgb(118, 209, 255),
-            accent_soft: Color32::from_rgb(24, 52, 79),
-            accent_text: Color32::from_rgb(126, 212, 255),
-            on_accent: Color32::from_rgb(11, 20, 30),
-            danger: Color32::from_rgb(255, 138, 149),
-            danger_hover: Color32::from_rgb(255, 162, 171),
-            danger_soft: Color32::from_rgb(66, 30, 35),
-            danger_text: Color32::from_rgb(255, 168, 176),
+            bg: Color32::from_rgb(14, 17, 23),
+            sidebar: Color32::from_rgb(19, 23, 32),
+            surface: Color32::from_rgb(24, 29, 39),
+            surface_alt: Color32::from_rgb(30, 36, 48),
+            surface_hover: Color32::from_rgb(35, 42, 55),
+            surface_pressed: Color32::from_rgb(42, 50, 66),
+            selected: Color32::from_rgb(21, 44, 70),
+            border: Color32::from_rgb(40, 48, 62),
+            border_strong: Color32::from_rgb(72, 82, 100),
+            text: Color32::from_rgb(232, 236, 242),
+            text_muted: Color32::from_rgb(160, 170, 184),
+            text_subtle: Color32::from_rgb(126, 137, 155),
+            accent: Color32::from_rgb(77, 163, 255),
+            accent_hover: Color32::from_rgb(107, 180, 255),
+            accent_soft: Color32::from_rgb(20, 41, 66),
+            accent_text: Color32::from_rgb(124, 192, 255),
+            on_accent: Color32::from_rgb(7, 19, 34),
+            danger: Color32::from_rgb(229, 72, 77),
+            danger_hover: Color32::from_rgb(240, 104, 109),
+            danger_soft: Color32::from_rgb(56, 26, 30),
+            danger_text: Color32::from_rgb(255, 148, 152),
             on_danger: Color32::from_rgb(26, 10, 12),
-            warning: Color32::from_rgb(252, 204, 68),
-            warning_soft: Color32::from_rgb(62, 48, 18),
-            success: Color32::from_rgb(98, 214, 134),
-            track: Color32::from_rgb(58, 65, 78),
-            scrim: Color32::from_black_alpha(150),
-            card_shadow: Shadow {
-                offset: [0, 2],
-                blur: 10,
-                spread: 0,
-                color: Color32::from_black_alpha(64),
-            },
+            warning: Color32::from_rgb(235, 186, 62),
+            warning_soft: Color32::from_rgb(52, 42, 18),
+            success: Color32::from_rgb(76, 195, 138),
+            track: Color32::from_rgb(44, 52, 66),
+            scrim: Color32::from_black_alpha(148),
+            card_shadow: Shadow::NONE,
             flyout_shadow: Shadow {
-                offset: [0, 12],
-                blur: 32,
+                offset: [0, 8],
+                blur: 24,
                 spread: 0,
-                color: Color32::from_black_alpha(120),
+                color: Color32::from_black_alpha(108),
             },
         }
     }
@@ -197,7 +192,7 @@ pub fn apply_palette(ctx: &egui::Context, p: Palette) {
     v.error_fg_color = p.danger_text;
     v.selection.bg_fill = p.selected;
     v.selection.stroke = Stroke::new(1.5_f32, p.accent);
-    v.window_corner_radius = CornerRadius::same(12);
+    v.window_corner_radius = CornerRadius::same(16);
     v.window_shadow = p.flyout_shadow;
     v.window_stroke = Stroke::new(1.0_f32, p.border);
     v.popup_shadow = p.flyout_shadow;
@@ -214,37 +209,37 @@ pub fn apply_palette(ctx: &egui::Context, p: Palette) {
     v.widgets.inactive.weak_bg_fill = p.surface;
     v.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, p.border_strong);
     v.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, p.text);
-    v.widgets.inactive.corner_radius = CornerRadius::same(6);
+    v.widgets.inactive.corner_radius = CornerRadius::same(8);
 
     v.widgets.hovered.bg_fill = p.surface_hover;
     v.widgets.hovered.weak_bg_fill = p.surface_hover;
     v.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, p.accent);
     v.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, p.text);
-    v.widgets.hovered.corner_radius = CornerRadius::same(6);
+    v.widgets.hovered.corner_radius = CornerRadius::same(8);
 
     v.widgets.active.bg_fill = p.surface_pressed;
     v.widgets.active.weak_bg_fill = p.surface_pressed;
     v.widgets.active.bg_stroke = Stroke::new(1.5_f32, p.accent);
     v.widgets.active.fg_stroke = Stroke::new(1.0_f32, p.text);
-    v.widgets.active.corner_radius = CornerRadius::same(6);
+    v.widgets.active.corner_radius = CornerRadius::same(8);
 
     v.widgets.open.bg_fill = p.surface_hover;
     v.widgets.open.weak_bg_fill = p.surface_hover;
     v.widgets.open.bg_stroke = Stroke::new(1.0_f32, p.accent);
     v.widgets.open.fg_stroke = Stroke::new(1.0_f32, p.text);
-    v.widgets.open.corner_radius = CornerRadius::same(6);
+    v.widgets.open.corner_radius = CornerRadius::same(8);
 
     style.visuals = v;
     style.spacing.item_spacing = egui::vec2(8.0, 8.0);
-    style.spacing.button_padding = egui::vec2(12.0, 7.0);
+    style.spacing.button_padding = egui::vec2(12.0, 8.0);
     style.spacing.window_margin = Margin::same(16);
     style.spacing.scroll.floating = true;
-    style.spacing.scroll.bar_width = 7.0;
-    style.spacing.scroll.bar_inner_margin = 3.0;
+    style.spacing.scroll.bar_width = 8.0;
+    style.spacing.scroll.bar_inner_margin = 4.0;
     style.spacing.scroll.foreground_color = false;
 
-    style.text_styles.insert(TextStyle::Heading, FontId::proportional(26.0));
-    style.text_styles.insert(TextStyle::Body, FontId::proportional(13.5));
+    style.text_styles.insert(TextStyle::Heading, FontId::proportional(24.0));
+    style.text_styles.insert(TextStyle::Body, FontId::proportional(14.0));
     style.text_styles.insert(TextStyle::Button, FontId::proportional(13.5));
     style.text_styles.insert(TextStyle::Small, FontId::proportional(12.0));
     style.text_styles.insert(TextStyle::Monospace, FontId::monospace(12.0));

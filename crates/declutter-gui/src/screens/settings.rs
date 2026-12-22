@@ -255,13 +255,14 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                     });
                     ui.add_space(6.0);
                     let mut remove_idx = None;
+                    let can_remove_rule = draft.rules.len() > 1;
                     for (ri, rule) in draft.rules.iter_mut().enumerate() {
                         ui.separator();
                         ui.horizontal(|ui| {
                             ui.label(egui::RichText::new(format!("Rule {} folder:", ri + 1)).color(p.text_muted));
                             ui.add(egui::TextEdit::singleline(&mut rule.folder).hint_text("e.g. Work/Invoices").desired_width(200.0));
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                if draft.rules.len() > 1 && widgets::button(ui, p, BtnKind::Subtle, Some(Icon::Close), "Remove rule", true).clicked() {
+                                if can_remove_rule && widgets::button(ui, p, BtnKind::Subtle, Some(Icon::Close), "Remove rule", true).clicked() {
                                     remove_idx = Some(ri);
                                 }
                             });

@@ -9,9 +9,10 @@
 //! Grouping: union-find over pairs within `MAX_DISTANCE`, so a chain A~B~C forms one group and `distance` (always
 //! relative to the group's first file) can exceed the threshold for the far end of a chain.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::fs;
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -21,8 +22,13 @@ use image_hasher::HasherConfig;
 use rayon::prelude::*;
 
 use crate::ctx::Ctx;
-use crate::model::{Phase, Progress, SimilarFile, SimilarGroup};
+use crate::dupes::path_key;
+use crate::hashcache::HashCache;
+use crate::model::{ActionResult, Phase, Progress, SimilarFile, SimilarGroup};
+use crate::trash::to_recycle_bin;
 use crate::walk::Entry;
+
+const PHASH_CACHE_FILE: &str = "phashcache.bin";
 
 /// 6 of 64 bits: in dHash practice 0-5 is "same picture, resized or recompressed", 6-10 starts catching merely
 /// alike shots (burst photos), above that unrelated pictures.
@@ -131,8 +137,31 @@ fn progress(done: u64, total: u64, bytes: u64, start: Instant) -> Progress {
     }
 }
 
-/// Groups pictures within `MAX_DISTANCE` bits of each other. A cancel keeps the groups found among the pictures hashed so far; each of them is still a real match.
+fn pack_cache(hash: u64, width: u32, height: u32) -> [u8; 32] {
+    let mut out = [0u8; 32];
+    out[0..8].copy_from_slice(&hash.to_le_bytes());
+    out[8..12].copy_from_slice(&width.to_le_bytes());
+    out[12..16].copy_from_slice(&height.to_le_bytes());
+    out[16] = 1; // marker byte so a zeroed record is distinguishable
+    out
+}
+
+fn unpack_cache(raw: [u8; 32]) -> Option<(u64, u32, u32)> {
+    if raw[16] != 1 {
+        return None;
+    }
+    let hash = u64::from_le_bytes(raw[0..8].try_into().ok()?);
+    let width = u32::from_le_bytes(raw[8..12].try_into().ok()?);
+    let height = u32::from_le_bytes(raw[12..16].try_into().ok()?);
+    Some((hash, width, height))
+}
+
+/// Groups pictures within `MAX_DISTANCE` bits of each other. Uses a persistent perceptual hash cache and caps
+/// decode parallelism to `min(4, cores)` so RAM stays bounded on high-core CPUs.
 pub fn find_similar(ctx: &Ctx, entries: &[Entry]) -> Vec<SimilarGroup> {
+    if ctx.cancelled() {
+        return Vec::new();
+    }
     let todo: Vec<&Entry> = entries
         .iter()
         .filter(|e| e.size > 0 && e.size <= MAX_FILE_BYTES && is_image(&e.path))
@@ -142,32 +171,73 @@ pub fn find_similar(ctx: &Ctx, entries: &[Entry]) -> Vec<SimilarGroup> {
     let start = Instant::now();
     let last_report = Mutex::new(start);
     let config = HasherConfig::with_bytes_type::<[u8; 8]>();
+    let mut cache = HashCache::load_named(ctx, PHASH_CACHE_FILE);
 
-    let hashed: Vec<Hashed> = todo
-        .par_iter()
-        .map(|&entry| {
-            if ctx.cancelled() {
-                return None;
-            }
-            let out = hash_file(&config, &entry.path).map(|(hash, width, height)| Hashed {
+    let mut hashed: Vec<Hashed> = Vec::with_capacity(todo.len());
+    let mut uncached: Vec<&Entry> = Vec::new();
+    for &entry in &todo {
+        if let Some((hash, width, height)) =
+            cache.get(&entry.path, entry.size, entry.mtime).and_then(unpack_cache)
+        {
+            hashed.push(Hashed {
                 entry,
                 hash,
                 width,
                 height,
             });
-            let n = done.fetch_add(1, Ordering::Relaxed) + 1;
-            let b = bytes.fetch_add(entry.size, Ordering::Relaxed) + entry.size;
-            // try_lock: a thread that finds another one reporting just carries on.
-            if let Ok(mut last) = last_report.try_lock() {
-                if last.elapsed() >= THROTTLE {
-                    *last = Instant::now();
-                    ctx.report(progress(n, total, b, start));
+            done.fetch_add(1, Ordering::Relaxed);
+            bytes.fetch_add(entry.size, Ordering::Relaxed);
+        } else {
+            uncached.push(entry);
+        }
+    }
+
+    let threads = std::thread::available_parallelism()
+        .map_or(1, |n| n.get())
+        .min(4);
+    let work = || -> Vec<Option<Hashed>> {
+        uncached
+            .par_iter()
+            .map(|&entry| {
+                if ctx.cancelled() {
+                    return None;
                 }
-            }
-            out
-        })
-        .flatten()
-        .collect();
+                let out = hash_file(&config, &entry.path).map(|(hash, width, height)| Hashed {
+                    entry,
+                    hash,
+                    width,
+                    height,
+                });
+                let n = done.fetch_add(1, Ordering::Relaxed) + 1;
+                let b = bytes.fetch_add(entry.size, Ordering::Relaxed) + entry.size;
+                // try_lock: a thread that finds another one reporting just carries on.
+                if let Ok(mut last) = last_report.try_lock() {
+                    if last.elapsed() >= THROTTLE {
+                        *last = Instant::now();
+                        ctx.report(progress(n, total, b, start));
+                    }
+                }
+                out
+            })
+            .collect()
+    };
+    let freshly: Vec<Option<Hashed>> = match rayon::ThreadPoolBuilder::new().num_threads(threads).build() {
+        Ok(pool) => pool.install(work),
+        Err(_) => work(),
+    };
+    for h in freshly.into_iter().flatten() {
+        cache.put(
+            &h.entry.path,
+            h.entry.size,
+            h.entry.mtime,
+            pack_cache(h.hash, h.width, h.height),
+        );
+        hashed.push(h);
+    }
+    let _ = cache.save_named(ctx, PHASH_CACHE_FILE);
+    if ctx.cancelled() {
+        return Vec::new();
+    }
     ctx.report(progress(
         done.load(Ordering::Relaxed),
         total,
@@ -222,6 +292,47 @@ pub fn find_similar(ctx: &Ctx, entries: &[Entry]) -> Vec<SimilarGroup> {
             .then_with(|| a.files[0].path.cmp(&b.files[0].path))
     });
     groups.into_iter().map(|(_, g)| g).collect()
+}
+
+/// Recycle chosen similar images, enforcing keep-one and verifying the kept copy is still a regular
+/// (non-symlink) file with its scanned size right before recycling.
+pub fn trash_similar(
+    ctx: &Ctx,
+    removals: &[(SimilarGroup, Vec<PathBuf>)],
+    root: &Path,
+) -> ActionResult {
+    let mut out = ActionResult {
+        count: 0,
+        errors: Vec::new(),
+    };
+    for (group, remove) in removals {
+        let gone: HashSet<String> = remove.iter().map(|p| path_key(p)).collect();
+        let kept_any = group
+            .files
+            .iter()
+            .any(|f| !gone.contains(&path_key(Path::new(&f.path))));
+        if !kept_any {
+            out.errors
+                .push("Skipped a group of similar pictures: keep at least one of them.".into());
+            continue;
+        }
+        let intact_keeper = group.files.iter().any(|f| {
+            let p = Path::new(&f.path);
+            !gone.contains(&path_key(p))
+                && fs::symlink_metadata(p).is_ok_and(|m| m.is_file() && m.len() == f.size)
+        });
+        if !intact_keeper {
+            out.errors.push(
+                "Skipped a group of similar pictures: the one you are keeping is no longer there or changed."
+                    .into(),
+            );
+            continue;
+        }
+        let r = to_recycle_bin(ctx, remove, Some(root));
+        out.count += r.count;
+        out.errors.extend(r.errors);
+    }
+    out
 }
 
 #[cfg(test)]

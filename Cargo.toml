@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/declutter-core", "crates/declutter-app", "src-tauri"]
+members = ["crates/declutter-core", "crates/declutter-app", "crates/declutter-gui"]
 
 [workspace.package]
 version = "1.0.0"

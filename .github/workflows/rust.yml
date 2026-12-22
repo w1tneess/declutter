@@ -1,17 +1,9 @@
 name: Rust
 
-# The Rust core and the Tauri shell for 1.0 (branch family v1*). The Python app keeps its own ci.yml.
 on:
   push:
-    branches: ['v1**']
+    branches: [main, 'v1**']
   pull_request:
-    paths:
-      - 'crates/**'
-      - 'src-tauri/**'
-      - 'Cargo.*'
-      - '.cargo/**'
-      - 'tests/golden/**'
-      - '.github/workflows/rust.yml'
 
 permissions:
   contents: read
@@ -25,7 +17,7 @@ env:
   CARGO_INCREMENTAL: 0
 
 jobs:
-  core:
+  check:
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
@@ -37,39 +29,19 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: rust-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          key: rust-${{ runner.os }}-${{ hashFiles('Cargo.toml', 'crates/*/Cargo.toml') }}
           restore-keys: rust-${{ runner.os }}-
-      # The Tauri shell embeds ui/dist at compile time, so it is checked separately below, once a frontend exists.
-      - name: Test (golden fixtures run here; also exports TypeScript bindings)
+      - name: Test workspace (including golden fixtures)
         env:
-          GOLDEN_STRICT: '1' # every oracle fixture must pass; none may stay pending
-        run: cargo test --workspace --exclude declutter-shell --locked -- --nocapture
-      - name: Frontend for the shell (the real UI when present, else a CI-only stand-in page)
-        shell: pwsh
-        run: |
-          if (Test-Path ui/package.json) {
-            npm ci --prefix ui
-            npm run build --prefix ui
-          } else {
-            New-Item -ItemType Directory -Force ui/dist | Out-Null
-            Set-Content ui/dist/index.html '<!doctype html><title>Declutter</title>'
-          }
-      - name: Clippy (app layer and Tauri shell)
-        run: cargo clippy -p declutter-app -p declutter-shell --all-targets --locked -- -D warnings
+          GOLDEN_STRICT: '1'
+        run: cargo test --workspace -- --nocapture
       - name: Clippy
-        run: cargo clippy --workspace --exclude declutter-shell --all-targets --locked -- -D warnings
-      - name: TypeScript bindings must match the Rust types
-        shell: pwsh
-        run: |
-          if ((git ls-files ui/src/api/generated | Measure-Object).Count -gt 0) {
-            git add -N ui/src/api/generated
-            git diff --exit-code -- ui/src/api/generated
-          } else {
-            Write-Host 'bindings not committed yet'
-          }
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Build release binary
+        run: cargo build --release -p declutter-gui
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
         with:
-          name: ts-bindings
-          path: ui/src/api/generated
-          if-no-files-found: warn
+          name: declutter-windows-x64
+          path: target/release/declutter.exe
+          if-no-files-found: error
+          retention-days: 7

@@ -118,6 +118,7 @@ impl Engine for FakeEngine {
             older_days: 0,
             last_folder: None,
             remember_last_folder: true,
+            similar_images: false,
             pins: self.pins.lock().unwrap().clone(),
             active_preset: None,
         }
@@ -592,6 +593,7 @@ fn similar_removals_keep_one_picture_per_group() {
         .unwrap();
     let all: Vec<String> = group.files.iter().map(|f| f.path.clone()).collect();
     let root = dto(&e.root);
+    // Check the keep-one rule before unpinning so we can match both error paths cleanly.
     let r = e
         .app
         .trash_similar(&root, std::slice::from_ref(&all))

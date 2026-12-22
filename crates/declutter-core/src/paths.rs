@@ -187,9 +187,10 @@ pub fn last_touched(entry: &Entry) -> f64 {
     entry.mtime.max(entry.created)
 }
 
-/// Case-insensitive absolute form used to compare pins (Python's `normcase(abspath(p))`).
+/// Case-insensitive absolute form used to compare pins (trims trailing slashes so `C:\Keep\` matches `C:\Keep`).
 pub fn pin_key(p: &Path) -> String {
-    lower(&std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf()))
+    let abs = std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf());
+    lower(&abs).trim_end_matches(['\\', '/']).to_owned()
 }
 
 /// True if `path` is a pinned ("never touch") file or folder, or lies inside one. Case-insensitive.
@@ -197,7 +198,7 @@ pub fn is_pinned(path: &Path, pins: &[PathBuf]) -> bool {
     let p = pin_key(path);
     pins.iter().any(|k| {
         let k = pin_key(k);
-        p == k || p.starts_with(&format!("{}\\", k.trim_end_matches(['\\', '/'])))
+        !k.is_empty() && (p == k || p.starts_with(&format!("{k}\\")))
     })
 }
 
@@ -206,8 +207,10 @@ pub fn is_inside(p: &Path, root: &Path) -> bool {
     let p = std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf());
     let mut pc = p.components();
     root.components().all(|r| {
-        pc.next()
-            .is_some_and(|c| c.as_os_str().eq_ignore_ascii_case(r.as_os_str()))
+        pc.next().is_some_and(|c| {
+            c.as_os_str().to_string_lossy().to_lowercase()
+                == r.as_os_str().to_string_lossy().to_lowercase()
+        })
     })
 }
 

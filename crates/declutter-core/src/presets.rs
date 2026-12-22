@@ -223,19 +223,64 @@ pub fn list_presets(ctx: &Ctx) -> Vec<Preset> {
         .collect()
 }
 
-/// Saving under an existing user preset's id replaces it (that is how an edit is saved).
-pub fn save_preset(ctx: &Ctx, preset: &Preset) -> Result<Vec<Preset>, String> {
-    let p = Preset {
-        builtin: false,
-        ..validate(preset)?
+/// Build a valid unique lowercase slug id from a preset name.
+pub fn generate_id(name: &str, existing: &[Preset]) -> String {
+    let mut slug = String::new();
+    let mut last_dash = false;
+    for ch in name.trim().chars() {
+        if ch.is_ascii_alphanumeric() {
+            slug.push(ch.to_ascii_lowercase());
+            last_dash = false;
+        } else if !last_dash && !slug.is_empty() {
+            slug.push('-');
+            last_dash = true;
+        }
+    }
+    let base = slug.trim_matches('-');
+    let base = if base.is_empty() { "preset" } else { base };
+    let base: String = base.chars().take(MAX_ID.saturating_sub(8)).collect();
+    let base = if base.starts_with(BUILTIN_PREFIX) {
+        format!("my-{base}")
+    } else {
+        base
     };
-    if preset.builtin || p.id.starts_with(BUILTIN_PREFIX) {
+    let taken: HashSet<&str> = existing.iter().map(|p| p.id.as_str()).collect();
+    if !taken.contains(base.as_str()) {
+        return base;
+    }
+    for n in 2..10_000 {
+        let cand = format!("{base}-{n}");
+        if !taken.contains(cand.as_str()) {
+            return cand;
+        }
+    }
+    format!("preset-{}", std::process::id())
+}
+
+/// Saving under an existing user preset's id replaces it (that is how an edit is saved).
+/// If `preset.id` is blank, a valid unique id is generated from `preset.name`.
+pub fn save_preset(ctx: &Ctx, preset: &Preset) -> Result<Vec<Preset>, String> {
+    if preset.builtin {
         return Err(
             "Built-in presets can't be changed. Save a copy with a new name instead.".into(),
         );
     }
     let _guard = settings::lock();
     let mut user = load_user(ctx);
+    let mut candidate = preset.clone();
+    if candidate.id.trim().is_empty() {
+        let all: Vec<Preset> = builtin_presets().into_iter().chain(user.iter().cloned()).collect();
+        candidate.id = generate_id(&candidate.name, &all);
+    }
+    let p = Preset {
+        builtin: false,
+        ..validate(&candidate)?
+    };
+    if p.id.starts_with(BUILTIN_PREFIX) {
+        return Err(
+            "Built-in presets can't be changed. Save a copy with a new name instead.".into(),
+        );
+    }
     match user.iter_mut().find(|u| u.id == p.id) {
         Some(existing) => *existing = p,
         None => user.push(p),
@@ -409,7 +454,6 @@ mod tests {
                 name: "x".repeat(61),
                 ..user("a", vec![ok.clone()])
             },
-            user("", vec![ok.clone()]),
             user("Has Caps", vec![ok.clone()]),
             user("builtin-work", vec![ok.clone()]),
             Preset {

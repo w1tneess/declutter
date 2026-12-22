@@ -24,8 +24,11 @@ use declutter_core::model::{
 use declutter_core::platform::{KnownFolder, Platform};
 use declutter_core::sort::dto_path;
 use declutter_core::{
-    dupes, export, paths, presets, redownloads, reminder, settings, sort, trash, undo, Ctx,
+    context_menu, diag, dupes, export, paths, presets, redownloads, reminder, settings, similar,
+    sort, trash, undo, Ctx,
 };
+
+const MAX_MEMOS: usize = 8;
 
 pub use scan::{Core, Engine};
 
@@ -151,6 +154,7 @@ impl App {
                 app.scan(id, &ctx, &path, &options, &emit)
             }))
             .unwrap_or_else(|_| {
+                diag::error(&ctx, &format!("scan #{id} panicked"));
                 Err("Something went wrong while scanning. Please try again.".into())
             });
             let took_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
@@ -186,6 +190,7 @@ impl App {
             return Err("The minimum size must be a number, zero or more.".into());
         }
         let root = self.engine.require_root(ctx, &local_path(path)?)?;
+        diag::info(ctx, &format!("scan #{id} started: {}", root.display()));
         let opts = ScanOptions {
             recent_hours: opts.recent_hours.min(72),
             ..opts.clone()
@@ -197,6 +202,15 @@ impl App {
         {
             // An older scan that reaches this point late must not wipe a newer scan's results.
             let mut memos = lock(&self.memos);
+            if memos.len() >= MAX_MEMOS && !memos.contains_key(&k) {
+                if let Some(oldest) = memos
+                    .iter()
+                    .min_by_key(|(_, m)| m.scan_id)
+                    .map(|(key, _)| key.clone())
+                {
+                    memos.remove(&oldest);
+                }
+            }
             let memo = memos.entry(k.clone()).or_default();
             if memo.scan_id < id {
                 *memo = Memo {
@@ -211,7 +225,12 @@ impl App {
             }
             emit(ev);
         };
-        scan::pipeline(self.engine.as_ref(), ctx, &root, &opts, &ignore, &record)
+        let res = scan::pipeline(self.engine.as_ref(), ctx, &root, &opts, &ignore, &record);
+        match &res {
+            Ok(cancelled) => diag::info(ctx, &format!("scan #{id} finished (cancelled={cancelled})")),
+            Err(e) => diag::error(ctx, &format!("scan #{id} failed: {e}")),
+        }
+        res
     }
 
     // ---------- actions ----------
@@ -305,6 +324,16 @@ impl App {
         }
         let mut result =
             sort::apply_moves(&ctx, &planned, Some(root.as_path()), recent_hours.min(72));
+        if result.count > 0 {
+            let moved: HashSet<String> = planned.iter().map(|m| key(&m.src)).collect();
+            if let Some(m) = lock(&self.memos).get_mut(&key(dto_path(&root))) {
+                m.moves.retain(|mv| !moved.contains(&key(&mv.src)));
+            }
+        }
+        diag::info(
+            &ctx,
+            &format!("sort: moved={}, errors={}", result.count, result.errors.len()),
+        );
         errors.append(&mut result.errors);
         result.errors = errors;
         Ok(result)
@@ -412,7 +441,7 @@ impl App {
         }))
     }
 
-    /// Similar pictures. The core has no wrapper for these, so the keep-one rule is enforced here.
+    /// Similar pictures: delegates keep-one and intact-keeper verification to `declutter_core::similar`.
     pub fn trash_similar(
         &self,
         root: &str,
@@ -428,29 +457,20 @@ impl App {
             pick_groups(&m.similar, paths_of, removals.iter(), &mut errors)
         })?;
         let pins = self.pins(&ctx);
-        let mut paths = Vec::new();
+        let mut batch = Vec::new();
         for (group, remove) in picked {
-            let kept: Vec<&str> = group
-                .files
-                .iter()
-                .map(|f| f.path.as_str())
-                .filter(|p| !remove.iter().any(|r| r == p))
-                .collect();
-            if kept.is_empty() {
-                errors
-                    .push("Skipped a group of similar pictures: keep at least one of them.".into());
-            } else if !kept.iter().any(|p| Path::new(p).is_file()) {
-                errors.push("Skipped a group of similar pictures: the one you are keeping is no longer there.".into());
-            } else {
-                paths.extend(unpinned(
-                    &pins,
-                    remove.into_iter().map(PathBuf::from).collect(),
-                    &mut errors,
-                ));
+            let remove = unpinned(
+                &pins,
+                remove.into_iter().map(PathBuf::from).collect(),
+                &mut errors,
+            );
+            if !remove.is_empty() {
+                batch.push((group, remove));
             }
         }
-        Ok(self.recycle(&ctx, &paths, errors, |ps| {
-            trash::to_recycle_bin(&ctx, ps, Some(root.as_path()))
+        let paths: Vec<PathBuf> = batch.iter().flat_map(|(_, r)| r.iter().cloned()).collect();
+        Ok(self.recycle(&ctx, &paths, errors, |_| {
+            similar::trash_similar(&ctx, &batch, &root)
         }))
     }
 
@@ -493,15 +513,35 @@ impl App {
         presets::save_preset(&self.ctx(), preset)
     }
 
-    pub fn delete_preset(&self, id: &str) -> Result<Vec<Preset>, String> {
-        presets::delete_preset(&self.ctx(), id)
+    /// Record the last folder for `--remind` even when `remember_last_folder` is off.
+    pub fn record_last_folder(&self, path: &str) -> Result<Settings, String> {
+        let p = local_path(path)?;
+        let ctx = self.ctx();
+        let mut s = settings::load_settings(&ctx);
+        s.last_folder = Some(dto_path(&p));
+        settings::save_settings(&ctx, &s)?;
+        Ok(settings::load_settings(&ctx))
     }
 
-    /// `path` comes from the native save dialog; only a `.csv` file on a local drive is written.
+    pub fn delete_preset(&self, id: &str) -> Result<Vec<Preset>, String> {
+        let ctx = self.ctx();
+        let list = presets::delete_preset(&ctx, id)?;
+        let mut s = settings::load_settings(&ctx);
+        if s.active_preset.as_deref() == Some(id) {
+            s.active_preset = None;
+            let _ = settings::save_settings(&ctx, &s);
+        }
+        Ok(list)
+    }
+
+    /// `path` comes from the native save dialog; only a `.csv` file on a local non-protected path is written.
     pub fn export_csv(&self, path: &str, payload: &ExportPayload) -> Result<(), String> {
         let p = local_path(path)?;
         if !p.extension().is_some_and(|e| e.eq_ignore_ascii_case("csv")) {
             return Err("Save the export as a .csv file.".into());
+        }
+        if paths::has_protected_part(&p) {
+            return Err("Choose a folder outside Windows, Program Files and AppData.".into());
         }
         let csv = match payload {
             ExportPayload::Sort { moves } => export::moves_csv(moves),
@@ -523,21 +563,38 @@ impl App {
         settings::reset_freed(&self.ctx())
     }
 
-    // ---------- Windows: Recycle Bin, Explorer, reminder ----------
+    // ---------- Windows: Recycle Bin, Explorer, reminder, context menu, diagnostics ----------
 
-    /// shortcut: folders in the Bin count as items but add no bytes (the trash crate reports only their entry
-    /// count); move to SHQueryRecycleBinW behind `Platform` if exact totals matter.
     pub fn bin_info(&self) -> Result<BinInfo, String> {
-        let items = ::trash::os_limited::list()
-            .map_err(|_| "Could not read the Recycle Bin.".to_string())?;
-        let bytes = items
-            .iter()
-            .filter_map(|i| ::trash::os_limited::metadata(i).ok()?.size.size())
-            .sum();
-        Ok(BinInfo {
-            bytes,
-            items: items.len() as u64,
-        })
+        self.platform.bin_info()
+    }
+
+    pub fn context_menu_status(&self) -> bool {
+        context_menu::is_enabled()
+    }
+
+    pub fn context_menu_enable(&self) -> Result<bool, String> {
+        let exe = std::env::current_exe()
+            .map_err(|_| "Could not find Declutter's program file.".to_string())?;
+        context_menu::enable(&exe)
+    }
+
+    pub fn context_menu_disable(&self) -> Result<bool, String> {
+        context_menu::disable()
+    }
+
+    pub fn diagnostics_report(&self) -> String {
+        diag::diagnostics_report(&self.ctx(), env!("CARGO_PKG_VERSION"))
+    }
+
+    pub fn open_log_folder(&self) -> Result<(), String> {
+        let dir = diag::log_dir(&self.ctx());
+        let _ = std::fs::create_dir_all(&dir);
+        explorer()
+            .arg(dir)
+            .spawn()
+            .map(drop)
+            .map_err(|_| "Could not open the log folder.".into())
     }
 
     pub fn open_recycle_bin(&self) -> Result<(), String> {
@@ -554,10 +611,11 @@ impl App {
         if p.symlink_metadata().is_err() {
             return Err("That item is no longer there.".into());
         }
-        // Explorer wants `/select,"<path>"` as one token, which Rust's own argument quoting would split;
-        // `local_path` has refused quotes, so the path cannot break out of it.
+        // Explorer wants `/select,"<path>"` with backslashes as one token, which Rust's own argument quoting
+        // would split; `local_path` has refused quotes, so the path cannot break out of it.
+        let win_path = p.to_string_lossy().replace('/', "\\");
         explorer()
-            .raw_arg(format!("/select,\"{}\"", p.display()))
+            .raw_arg(format!("/select,\"{win_path}\""))
             .spawn()
             .map(drop)
             .map_err(|_| "Could not open Explorer.".into())
@@ -605,9 +663,9 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Windows paths compare case-insensitively.
+/// Windows paths compare case-insensitively with normalized backslash separators.
 fn key(p: impl AsRef<str>) -> String {
-    p.as_ref().to_lowercase()
+    p.as_ref().replace('/', "\\").to_lowercase()
 }
 
 fn not_scanned(p: &str) -> String {

@@ -7,6 +7,7 @@ use std::collections::HashSet;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
 use serde_json::{json, Map, Value};
@@ -26,20 +27,23 @@ const OLDER_DAYS_MAX: u32 = 36_500;
 const THEMES: [&str; 3] = ["System", "Light", "Dark"];
 
 static STORE_LOCK: Mutex<()> = Mutex::new(());
+static TMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
 /// Serialises read-modify-write of the JSON stores so two commands cannot lose each other's update.
 pub(crate) fn lock() -> MutexGuard<'static, ()> {
     STORE_LOCK.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Write to a temp file beside `path`, flush it to disk, then rename over the old file, so a crash or a full
-/// disk leaves either the old or the new content, never half of it.
+/// Write to a unique temp file beside `path`, flush it to disk, then rename over the old file, so a crash or a full
+/// disk leaves either the old or the new content, never half of it, and concurrent writers never share a temp name.
 pub(crate) fn write_atomic(path: &Path, data: &[u8]) -> std::io::Result<()> {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)?;
     }
+    let seq = TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+    let pid = std::process::id();
     let mut tmp = path.as_os_str().to_owned();
-    tmp.push(".tmp");
+    tmp.push(format!(".{pid}.{seq}.tmp"));
     let tmp = PathBuf::from(tmp);
     // The handle is closed at the end of the closure, before the rename (Windows refuses to rename open files).
     let res = File::create(&tmp)
@@ -111,6 +115,10 @@ fn parse(obj: &Map<String, Value>) -> Settings {
         older_days: whole(obj.get("older_days"), OLDER_DAYS_MAX, 0),
         last_folder: text(obj.get("last_folder")),
         remember_last_folder: obj.get("reopen").and_then(Value::as_bool).unwrap_or(false),
+        similar_images: obj
+            .get("similar_images")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
         pins,
         active_preset: text(obj.get("active_preset")),
     })
@@ -169,6 +177,7 @@ fn store(ctx: &Ctx, settings: &Settings) -> Result<Settings, String> {
         ("older_days", json!(s.older_days)),
         ("last_folder", json!(s.last_folder)),
         ("reopen", json!(s.remember_last_folder)),
+        ("similar_images", json!(s.similar_images)),
         ("pins", json!(s.pins)),
         ("active_preset", json!(s.active_preset)),
     ] {

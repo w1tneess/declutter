@@ -145,7 +145,7 @@ export default function Demo() {
 
   const doDupes = () => ask(
     `Send ${dupCount} ${dupCount === 1 ? 'file' : 'files'} to the Recycle Bin?`,
-    'You can restore them from the Windows Recycle Bin. At least one copy of each file stays.',
+    `You can restore ${dupCount === 1 ? 'it' : 'them'} from the Windows Recycle Bin. At least one copy of each file stays.`,
     'Send to Recycle Bin',
     () => {
       setGone(prev => ({ ...prev, dupes: new Set([...prev.dupes, ...dupTicked.map(({ g, c }) => `${g.id}:${c.i}`)]) }));
@@ -160,7 +160,7 @@ export default function Demo() {
 
   const doSimilar = () => ask(
     `Send ${simTicked.length} ${simTicked.length === 1 ? 'picture' : 'pictures'} to the Recycle Bin?`,
-    'At least one picture in each group stays. In the app, removals go to the Windows Recycle Bin.',
+    `At least one picture in each group stays. In the app, ${simTicked.length === 1 ? 'it goes' : 'they go'} to the Windows Recycle Bin.`,
     'Send to Recycle Bin',
     () => {
       setGone(prev => ({ ...prev, sim: new Set([...prev.sim, ...simTicked.map(({ g, f }) => `${g.id}:${f.name}`)]) }));
@@ -174,7 +174,7 @@ export default function Demo() {
     const chosen = large.filter(f => largeTicked.has(f.name));
     ask(
       `Send ${chosen.length} ${chosen.length === 1 ? 'file' : 'files'} to the Recycle Bin?`,
-      'You can restore them from the Windows Recycle Bin.',
+      `You can restore ${chosen.length === 1 ? 'it' : 'them'} from the Windows Recycle Bin.`,
       'Send to Recycle Bin',
       () => {
         setBinned(prev => [...prev, ...chosen.map(f => ({ name: f.name, mb: f.mb }))]);
@@ -186,7 +186,7 @@ export default function Demo() {
 
   const doEmpty = () => ask(
     `Send ${emptyTicked.length} ${emptyTicked.length === 1 ? 'folder' : 'folders'} to the Recycle Bin?`,
-    'Deepest folders go first. You can restore them from the Windows Recycle Bin.',
+    `Deepest folders go first. You can restore ${emptyTicked.length === 1 ? 'it' : 'them'} from the Windows Recycle Bin.`,
     'Send to Recycle Bin',
     () => {
       setGone(prev => ({ ...prev, empty: new Set([...prev.empty, ...emptyTicked]) }));
@@ -225,7 +225,7 @@ export default function Demo() {
             aria-selected={tab === id}
             aria-controls="demo-panel"
             className="demo-tab"
-            onClick={() => setTab(id)}
+            onClick={() => { setTab(id); setStatus(''); }}
           >
             {label}
           </button>
@@ -324,7 +324,7 @@ export default function Demo() {
               <fieldset className="dupe-group">
                 <legend>Possible re-downloads · never ticked for you</legend>
                 {redlShown.map(r => (
-                  <div key={r.id} className="dupe-copy">
+                  <div key={r.id} className="dupe-copy is-redl">
                     <input
                       type="checkbox"
                       id={`r-${r.id}`}
@@ -471,7 +471,7 @@ export default function Demo() {
             ) : (
               <ul className="demo-list">
                 {emptyLeft.map(p => (
-                  <li key={p} className="demo-row">
+                  <li key={p} className="demo-row is-empty-row">
                     <input type="checkbox" id={`e-${p}`} checked={!emptyOff.has(p)} onChange={() => toggleIn(setEmptyOff, p)} />
                     <label htmlFor={`e-${p}`} className="mono demo-name">{p}</label>
                   </li>

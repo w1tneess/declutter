@@ -168,13 +168,15 @@ p { text-wrap: pretty; }
 
 /* ---------- Try it ---------- */
 .demo { margin-top: 32px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
-.demo-tabs { display: flex; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--line); overflow-x: auto; overflow-y: hidden; }
+.demo-tabs { display: flex; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--line); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.demo-tabs::-webkit-scrollbar { display: none; }
 .demo-tab {
   appearance: none; background: none; border: 0; cursor: pointer; white-space: nowrap;
   padding: 14px 12px 12px; font: 500 0.9rem/1 var(--font); color: var(--muted);
   border-bottom: 2px solid transparent; margin-bottom: -1px;
   transition: color 140ms var(--ease), border-color 140ms var(--ease);
 }
+.demo-tab:focus-visible { outline-offset: -3px; }
 .demo-tab:hover { color: var(--ink); }
 .demo-tab[aria-selected="true"] { color: var(--accent-ink); border-bottom-color: var(--accent); font-weight: 600; }
 .demo-panel { padding: 20px clamp(16px, 3vw, 24px) 8px; }
@@ -191,6 +193,7 @@ p { text-wrap: pretty; }
   display: grid; grid-template-columns: 20px minmax(0, 1.6fr) auto minmax(0, 1.1fr);
   align-items: center; gap: 12px; padding: 8px 16px; min-height: 40px; font-size: 0.875rem;
 }
+.demo-row.is-empty-row { grid-template-columns: 20px minmax(0, 1fr); }
 .demo-row + .demo-row { border-top: 1px solid var(--line); }
 .demo-row.is-muted { color: var(--subtle); background: var(--tint); }
 .demo-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
@@ -211,9 +214,10 @@ p { text-wrap: pretty; }
   background: var(--paper); border: 1px solid var(--line-strong); border-radius: 8px;
   font-variant-numeric: tabular-nums;
 }
-.dupe-group { margin: 0 0 12px; padding: 4px 16px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--tint); }
-.dupe-group legend { padding: 0 6px; font-weight: 600; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.dupe-group { min-width: 0; max-width: 100%; margin: 0 0 12px; padding: 8px 16px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--tint); }
+.dupe-group legend { padding: 0 6px; font-weight: 600; font-size: 0.875rem; line-height: 1.35; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .dupe-copy { display: grid; grid-template-columns: 18px auto 18px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 0; font-size: 0.875rem; }
+.dupe-copy.is-redl { grid-template-columns: 18px minmax(0, 1fr) auto; }
 .dupe-copy + .dupe-copy { border-top: 1px solid var(--line); }
 .dupe-copy label:not(.demo-name) { font-size: 0.8rem; color: var(--muted); min-width: 2.2rem; }
 .dupe-copy:has(input[type="checkbox"]:not(:disabled):not(:checked)) .demo-name { color: var(--subtle); }
@@ -222,6 +226,9 @@ p { text-wrap: pretty; }
 .dupe-copy input[type="checkbox"] { grid-column: 3; }
 .dupe-copy .demo-name { grid-column: 4; }
 .dupe-copy .demo-size { grid-column: 5; }
+.dupe-copy.is-redl input[type="checkbox"] { grid-column: 1; }
+.dupe-copy.is-redl .demo-name { grid-column: 2; }
+.dupe-copy.is-redl .demo-size { grid-column: 3; }
 
 /* ---------- Similar images simulation ---------- */
 .sim-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -343,11 +350,18 @@ p { text-wrap: pretty; }
 @media (max-width: 640px) {
   .nav-links { gap: 12px; }
   .nav-links li:nth-child(2) { display: none; }
+  .demo-tabs { padding: 0 8px; gap: 0; }
+  .demo-tab { padding: 12px 10px 10px; font-size: 0.85rem; }
   .also-grid { grid-template-columns: minmax(0, 1fr); }
   .demo-row { grid-template-columns: 20px minmax(0, 1fr) auto; }
+  .demo-row.is-empty-row { grid-template-columns: 20px minmax(0, 1fr); }
   .demo-dest { grid-column: 2 / -1; text-align: left; }
-  .dupe-copy { grid-template-columns: 18px auto 18px minmax(0, 1fr); }
-  .dupe-copy .demo-size { grid-column: 4; }
+  .dupe-copy { grid-template-columns: 18px auto 18px minmax(0, 1fr); gap: 8px 10px; }
+  .dupe-copy .demo-size { grid-column: 4; white-space: normal; }
+  .dupe-copy.is-redl { grid-template-columns: 18px minmax(0, 1fr); }
+  .dupe-copy.is-redl .demo-size { grid-column: 2; white-space: normal; }
+  .sim-row { grid-template-columns: 18px minmax(0, 1fr); gap: 4px 10px; }
+  .sim-row .demo-size { grid-column: 2; white-space: normal; }
   .folders-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .folder-meta { max-width: 16ch; }
 }

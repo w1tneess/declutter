@@ -26,7 +26,7 @@ fn run_reg<S: AsRef<OsStr>>(args: &[S]) -> std::io::Result<Output> {
         .output()
 }
 
-pub fn register_args(exe: &Path) -> Result<(Vec<String>, Vec<String>, Vec<String>), String> {
+pub fn register_args(exe: &Path) -> Result<[Vec<String>; 3], String> {
     let exe_text = exe.to_str().unwrap_or_default();
     let plain = !exe_text.contains(['"', '%']) && !exe_text.chars().any(char::is_control);
     if !exe.is_absolute() || !plain || !exe_text.to_lowercase().ends_with(".exe") {
@@ -45,7 +45,7 @@ pub fn register_args(exe: &Path) -> Result<(Vec<String>, Vec<String>, Vec<String
         .into_iter()
         .map(String::from)
         .collect();
-    Ok((label, icon, cmd))
+    Ok([label, icon, cmd])
 }
 
 pub fn is_enabled() -> bool {
@@ -53,8 +53,8 @@ pub fn is_enabled() -> bool {
 }
 
 pub fn enable(exe: &Path) -> Result<bool, String> {
-    let (label, icon, cmd) = register_args(exe)?;
-    for args in [label, icon, cmd] {
+    let commands = register_args(exe)?;
+    for args in commands {
         let out = run_reg(args.as_slice())
             .map_err(|e| format!("Could not add the Explorer menu entry: {e}"))?;
         if !out.status.success() {
@@ -88,7 +88,7 @@ mod tests {
 
     #[test]
     fn validates_exe_path_and_builds_hkcu_args() {
-        let (label, icon, cmd) =
+        let [label, icon, cmd] =
             register_args(Path::new(r"C:\Apps\Declutter\declutter.exe")).unwrap();
         assert_eq!(label[1], KEY);
         assert_eq!(icon[3], "Icon");

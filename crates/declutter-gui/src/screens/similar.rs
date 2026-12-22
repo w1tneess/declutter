@@ -308,6 +308,9 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
     ui.horizontal(|ui| {
         if widgets::button(ui, p, BtnKind::Subtle, None, "Select smaller copies", !shown_groups.is_empty()).clicked() {
             for (_, g) in &shown_groups {
+                if let Some(first) = g.files.first() {
+                    app.sim_sel.remove(&first.path);
+                }
                 for f in g.files.iter().skip(1) {
                     if !app.is_pinned_str(&f.path) {
                         app.sim_sel.insert(f.path.clone());

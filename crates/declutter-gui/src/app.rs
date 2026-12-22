@@ -760,7 +760,7 @@ impl DeclutterApp {
             }
             Page::Similar => {
                 if let Some(ref gs) = self.results.similar {
-                    let paths: Vec<String> = gs
+                    let (keep_first, select_rest): (Vec<String>, Vec<String>) = gs
                         .iter()
                         .filter(|g| {
                             g.files.iter().any(|f| {
@@ -770,9 +770,19 @@ impl DeclutterApp {
                                 )
                             })
                         })
-                        .flat_map(|g| g.files.iter().skip(1).map(|f| f.path.clone()))
-                        .collect();
-                    for path in paths {
+                        .fold((Vec::new(), Vec::new()), |(mut kf, mut sr), g| {
+                            if let Some(first) = g.files.first() {
+                                kf.push(first.path.clone());
+                            }
+                            for f in g.files.iter().skip(1) {
+                                sr.push(f.path.clone());
+                            }
+                            (kf, sr)
+                        });
+                    for path in keep_first {
+                        self.sim_sel.remove(&path);
+                    }
+                    for path in select_rest {
                         if !self.is_pinned_str(&path) {
                             self.sim_sel.insert(path);
                         }

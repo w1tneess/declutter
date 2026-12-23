@@ -1,27 +1,38 @@
-//! The seam between the core and Windows. Everything the golden fixtures patch in the Python oracle
-//! (`_drive_type`, `_known_folder_path`, `send2trash`, `LOG_DIR`, `time.time`) goes through this trait, so
-//! tests inject a fake and production uses `SystemPlatform`. The free functions below are Win32 helpers tests do
-//! not need to fake (a non-replacing move, local-time conversion); all `unsafe` in the crate lives in this file.
-//!
-//! Owner: agent core-A.
+//! The seam between the core and Windows. Everything platform-specific (`_drive_type`, `_known_folder_path`,
+//! Recycle Bin, `SHQueryRecycleBinW`, `GetFileInformationByHandle`, registry theme, single-instance mutex, clock)
+//! goes through this module so tests inject a fake and all `unsafe` in the crate lives in this file.
 
 use std::ffi::{c_void, OsString};
+use std::fs::File;
 use std::io;
 use std::os::windows::ffi::OsStringExt;
+use std::os::windows::io::AsRawHandle;
 use std::path::{Component, Path, PathBuf, Prefix};
 
-use windows::core::{GUID, HSTRING};
-use windows::Win32::Foundation::{FILETIME, SYSTEMTIME};
-use windows::Win32::Storage::FileSystem::{GetDriveTypeW, MoveFileExW, MOVEFILE_COPY_ALLOWED};
+use windows::core::{w, GUID, HSTRING, PCWSTR};
+use windows::Win32::Foundation::{
+    CloseHandle, ERROR_ALREADY_EXISTS, ERROR_SUCCESS, FILETIME, HANDLE, SYSTEMTIME,
+};
+use windows::Win32::Storage::FileSystem::{
+    GetDriveTypeW, GetFileInformationByHandle, MoveFileExW, BY_HANDLE_FILE_INFORMATION,
+    MOVEFILE_COPY_ALLOWED,
+};
 use windows::Win32::System::Com::CoTaskMemFree;
+use windows::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
+use windows::Win32::System::Threading::CreateMutexW;
 use windows::Win32::System::Time::{
     FileTimeToSystemTime, SystemTimeToFileTime, SystemTimeToTzSpecificLocalTime,
     TzSpecificLocalTimeToSystemTime,
 };
 use windows::Win32::UI::Shell::{
     FOLDERID_Desktop, FOLDERID_Documents, FOLDERID_Downloads, FOLDERID_Profile,
-    SHGetKnownFolderPath, KF_FLAG_DEFAULT,
+    SHGetKnownFolderPath, SHQueryRecycleBinW, KF_FLAG_DEFAULT, SHQUERYRBINFO,
 };
+use windows::Win32::UI::WindowsAndMessaging::{
+    FindWindowW, SetForegroundWindow, ShowWindow, SW_RESTORE,
+};
+
+use crate::model::BinInfo;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KnownFolder {
@@ -53,6 +64,10 @@ pub trait Platform: Send + Sync {
     fn drive_kind(&self, path: &Path) -> DriveKind;
     /// Send one file or folder to the Recycle Bin. Never delete permanently.
     fn recycle(&self, path: &Path) -> std::io::Result<()>;
+    /// Exact total bytes and items in the Recycle Bin (including folders).
+    fn bin_info(&self) -> Result<BinInfo, String> {
+        query_recycle_bin()
+    }
     /// `%LOCALAPPDATA%\Declutter`
     fn data_dir(&self) -> PathBuf;
     /// `%APPDATA%\Declutter`, where v0.1 kept its files.
@@ -74,7 +89,6 @@ impl SystemPlatform {
 
 impl Platform for SystemPlatform {
     fn home(&self) -> PathBuf {
-        // Python's Path.home() reads USERPROFILE; the shell is the fallback.
         std::env::var_os("USERPROFILE")
             .map(PathBuf::from)
             .or_else(|| known_folder_path(&FOLDERID_Profile))
@@ -121,6 +135,107 @@ impl Platform for SystemPlatform {
     fn legacy_data_dir(&self) -> PathBuf {
         self.env_dir("APPDATA")
     }
+}
+
+/// Instant, exact Recycle Bin totals across all local drives via `SHQueryRecycleBinW`.
+pub fn query_recycle_bin() -> Result<BinInfo, String> {
+    let mut info = SHQUERYRBINFO {
+        cbSize: std::mem::size_of::<SHQUERYRBINFO>() as u32,
+        i64Size: 0,
+        i64NumItems: 0,
+    };
+    // SAFETY: `cbSize` is initialized and `info` is a valid, aligned local out-parameter.
+    unsafe { SHQueryRecycleBinW(PCWSTR::null(), &mut info) }
+        .map_err(|_| "Could not read the Recycle Bin.".to_string())?;
+    Ok(BinInfo {
+        bytes: info.i64Size.max(0) as u64,
+        items: info.i64NumItems.max(0) as u64,
+    })
+}
+
+/// `(volume_serial, file_index)` for detecting NTFS hard links (two paths pointing to the same bytes on disk).
+pub fn file_id(path: &Path) -> Option<(u32, u64)> {
+    let file = File::open(path).ok()?;
+    let handle = HANDLE(file.as_raw_handle());
+    let mut info = BY_HANDLE_FILE_INFORMATION::default();
+    // SAFETY: `handle` is live for the duration of this call and `info` is a valid local out-parameter.
+    unsafe { GetFileInformationByHandle(handle, &mut info) }.ok()?;
+    let index = (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow);
+    Some((info.dwVolumeSerialNumber, index))
+}
+
+/// Returns `Some(true)` if Windows apps use Dark mode, `Some(false)` for Light, `None` if unavailable.
+pub fn is_system_dark_mode() -> Option<bool> {
+    let mut value: u32 = 1;
+    let mut size: u32 = std::mem::size_of::<u32>() as u32;
+    // SAFETY: buffers are valid aligned locals and `size` matches the destination buffer length.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            w!(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"),
+            w!("AppsUseLightTheme"),
+            RRF_RT_REG_DWORD,
+            None,
+            Some((&mut value as *mut u32).cast::<c_void>()),
+            Some(&mut size),
+        )
+    };
+    (status == ERROR_SUCCESS).then_some(value == 0)
+}
+
+/// Holds the single-instance mutex until dropped.
+pub struct SingleInstanceGuard(HANDLE);
+
+impl Drop for SingleInstanceGuard {
+    fn drop(&mut self) {
+        // SAFETY: `self.0` is an owned mutex handle created by `CreateMutexW`.
+        unsafe {
+            let _ = CloseHandle(self.0);
+        }
+    }
+}
+
+/// Acquires the app's named mutex. Returns `None` if another instance is already running (and brings it forward).
+pub fn acquire_single_instance(window_title: &str) -> Option<SingleInstanceGuard> {
+    let name = w!(r"Local\DeclutterSingleInstance");
+    // SAFETY: static wide string literal is NUL-terminated; returned handle is checked and owned by the guard.
+    let handle = unsafe { CreateMutexW(None, false, name) }.ok()?;
+    // SAFETY: reading GetLastError immediately after CreateMutexW.
+    let already_exists = unsafe { windows::Win32::Foundation::GetLastError() } == ERROR_ALREADY_EXISTS;
+    if already_exists {
+        focus_existing_window(window_title);
+        // SAFETY: closing the handle we just opened.
+        unsafe {
+            let _ = CloseHandle(handle);
+        }
+        return None;
+    }
+    Some(SingleInstanceGuard(handle))
+}
+
+fn focus_existing_window(title: &str) {
+    let h = HSTRING::from(title);
+    // SAFETY: `h` is NUL-terminated and outlives the calls; FindWindowW returns an error if not found.
+    unsafe {
+        if let Ok(hwnd) = FindWindowW(PCWSTR::null(), &h) {
+            if !hwnd.is_invalid() {
+                let _ = ShowWindow(hwnd, SW_RESTORE);
+                let _ = SetForegroundWindow(hwnd);
+            }
+        }
+    }
+}
+
+/// Human-readable Windows version string for diagnostics.
+pub fn windows_version() -> String {
+    std::env::var("OS").unwrap_or_else(|_| "Windows".into())
+        + " "
+        + &std::process::Command::new("cmd")
+            .args(["/C", "ver"])
+            .output()
+            .ok()
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
+            .unwrap_or_default()
 }
 
 fn known_folder_path(id: &GUID) -> Option<PathBuf> {
@@ -248,6 +363,17 @@ mod tests {
             SystemPlatform.drive_kind(Path::new(r"\\server\share\x.txt")),
             DriveKind::Network
         );
+    }
+
+    #[test]
+    fn file_id_returns_same_id_for_hard_links() {
+        let t = tempfile::tempdir().unwrap();
+        let a = t.path().join("a.txt");
+        let b = t.path().join("b.txt");
+        std::fs::write(&a, "hello").unwrap();
+        std::fs::hard_link(&a, &b).unwrap();
+        assert_eq!(file_id(&a), file_id(&b));
+        assert!(file_id(&a).is_some());
     }
 
     #[test]

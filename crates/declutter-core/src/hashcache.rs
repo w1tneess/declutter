@@ -36,7 +36,11 @@ pub struct HashCache {
 
 impl HashCache {
     pub fn load(ctx: &Ctx) -> Self {
-        let map = fs::read(ctx.platform.data_dir().join(FILE))
+        Self::load_named(ctx, FILE)
+    }
+
+    pub fn load_named(ctx: &Ctx, file_name: &str) -> Self {
+        let map = fs::read(ctx.platform.data_dir().join(file_name))
             .ok()
             .and_then(|b| parse(&b))
             .unwrap_or_default();
@@ -75,6 +79,10 @@ impl HashCache {
 
     /// Temp file + rename, so a crash never leaves a half-written cache.
     pub fn save(&self, ctx: &Ctx) -> Result<(), String> {
+        self.save_named(ctx, FILE)
+    }
+
+    pub fn save_named(&self, ctx: &Ctx, file_name: &str) -> Result<(), String> {
         if !self.dirty {
             return Ok(());
         }
@@ -90,15 +98,14 @@ impl HashCache {
             }
             buf.extend_from_slice(&r.sha);
         }
-        write_atomic(&ctx.platform.data_dir().join(FILE), &buf).map_err(|e| e.to_string())
+        write_atomic(&ctx.platform.data_dir().join(file_name), &buf).map_err(|e| e.to_string())
     }
 
-    /// Everything while under `cap`; over it, entries whose file still exists, most recently used first. Existence
-    /// is only checked then, so a normal save costs no disk access per entry.
+    /// Everything while under `cap`; over it, keep the most recently used entries without touching the disk
+    /// (avoids stalling on 100k+ stats or disconnected drives).
     fn kept(&self, cap: usize) -> Vec<(&String, &Rec)> {
         let mut v: Vec<_> = self.map.iter().collect();
         if v.len() > cap {
-            v.retain(|(k, _)| Path::new(k).exists());
             v.sort_by_key(|(_, r)| std::cmp::Reverse(r.used));
             v.truncate(cap);
         }
@@ -183,15 +190,14 @@ mod tests {
     }
 
     #[test]
-    fn over_the_cap_keeps_existing_files() {
+    fn over_the_cap_keeps_most_recently_used() {
         let dir = tempfile::tempdir().unwrap();
         let ctx = ctx(dir.path());
-        let real = dir.path().join("real.bin");
-        fs::write(&real, b"x").unwrap();
         let mut c = HashCache::load(&ctx);
-        c.put(Path::new(r"C:\gone\a.bin"), 1, 1.0, [1; 32]);
-        c.put(&real, 1, 1.0, [2; 32]);
+        c.put(Path::new(r"C:\a\old.bin"), 1, 1.0, [1; 32]);
+        c.now += 10;
+        c.put(Path::new(r"C:\a\new.bin"), 1, 1.0, [2; 32]);
         let kept: Vec<String> = c.kept(1).into_iter().map(|(k, _)| k.clone()).collect();
-        assert_eq!(kept, [path_key(&real)]);
+        assert_eq!(kept, [path_key(Path::new(r"C:\a\new.bin"))]);
     }
 }

@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 
 use crate::ctx::Ctx;
 use crate::model::{ActionResult, Move, UndoInfo};
-use crate::paths::{has_protected_part, move_to_free_name};
+use crate::paths::{has_protected_part, is_inside, move_to_free_name, through_link};
 use crate::platform::{local_time_string, parse_local_time};
 use crate::settings::write_atomic;
 
@@ -105,6 +105,7 @@ pub fn undo_last(ctx: &Ctx) -> ActionResult {
         };
     };
     let (mut restored, mut errors) = (0, Vec::new());
+    let mut retry_moves = Vec::new();
     for mv in moves_of(Some(&batch)).iter().rev() {
         let (Some(src), Some(dst)) = (
             mv.get("src").and_then(Value::as_str),
@@ -120,6 +121,13 @@ pub fn undo_last(ctx: &Ctx) -> ActionResult {
             errors.push(format!("{name}: location not allowed, skipped"));
             continue;
         }
+        if let Some(base) = src.parent() {
+            if through_link(base, base) || (is_inside(parent, base) && through_link(parent, base))
+            {
+                errors.push(format!("{name}: inside a linked folder, skipped"));
+                continue;
+            }
+        }
         let is_plain_file = std::fs::symlink_metadata(dst).is_ok_and(|md| md.is_file());
         if !is_plain_file {
             errors.push(format!("{name}: no longer at {}", parent.display()));
@@ -131,6 +139,8 @@ pub fn undo_last(ctx: &Ctx) -> ActionResult {
             .and_then(|()| move_to_free_name(dst, src).map(drop));
         if let Err(e) = moved {
             errors.push(format!("{name}: {e}"));
+            // Keep transiently failed entries so the user can close the app holding the file and retry Undo.
+            retry_moves.push(mv.clone());
             continue;
         }
         restored += 1;
@@ -140,12 +150,19 @@ pub fn undo_last(ctx: &Ctx) -> ActionResult {
         for d in parent
             .ancestors()
             .take(2)
-            .take_while(|d| d.starts_with(base) && *d != base)
+            .take_while(|d| is_inside(d, base) && !d.as_os_str().eq_ignore_ascii_case(base.as_os_str()))
         {
             if std::fs::remove_dir(d).is_err() {
                 break;
             }
         }
+    }
+    if !retry_moves.is_empty() {
+        retry_moves.reverse();
+        batches.push(json!({
+            "time": batch.get("time").cloned().unwrap_or_else(|| json!("")),
+            "moves": retry_moves,
+        }));
     }
     if let Err(e) = write_log(ctx, &batches) {
         errors.push(format!("The undo log could not be updated ({e})."));

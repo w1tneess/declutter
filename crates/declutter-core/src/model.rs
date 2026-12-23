@@ -1,19 +1,14 @@
-//! Data types shared by the core, the Tauri shell and the UI.
+//! Data types shared by the core, the app layer and the native Rust GUI.
 //!
-//! Every type here is serialised as camelCase JSON and exported to TypeScript (`ui/src/api/generated/`) by
-//! `cargo test -p declutter-core export_bindings`. Paths are absolute Windows paths as UTF-8 strings.
-//! Times are Unix seconds (f64). Sizes are bytes. Change a type here and regenerate; never hand-edit the
-//! generated `.ts`. See docs/API.md for how these map onto Tauri commands and events.
+//! Paths are absolute Windows paths as UTF-8 strings. Times are Unix seconds (f64). Sizes are bytes.
 
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 macro_rules! dto {
     ($(#[$m:meta])* pub struct $name:ident { $($(#[$fm:meta])* pub $f:ident : $t:ty),* $(,)? }) => {
         $(#[$m])*
-        #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+        #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
         #[serde(rename_all = "camelCase")]
-        #[ts(export)]
         pub struct $name { $($(#[$fm])* pub $f : $t),* }
     };
 }
@@ -29,12 +24,12 @@ dto! {
 }
 
 dto! {
-    pub struct FileRef { pub path: String, #[ts(type = "number")] pub size: u64, pub mtime: f64 }
+    pub struct FileRef { pub path: String, pub size: u64, pub mtime: f64 }
 }
 
 dto! {
     /// One planned move. `category` is "Images" or "Images/Screenshots".
-    pub struct Move { pub src: String, pub dst: String, #[ts(type = "number")] pub size: u64, pub category: String }
+    pub struct Move { pub src: String, pub dst: String, pub size: u64, pub category: String }
 }
 
 dto! {
@@ -47,7 +42,7 @@ dto! {
 
 dto! {
     /// Identical files. `files[0]` is the suggested keeper (oldest modified).
-    pub struct DupGroup { #[ts(type = "number")] pub size: u64, pub files: Vec<FileRef> }
+    pub struct DupGroup { pub size: u64, pub files: Vec<FileRef> }
 }
 
 dto! {
@@ -57,12 +52,12 @@ dto! {
 
 dto! {
     /// A file that is probably no longer needed. Never preselected, never called "safe".
-    pub struct Leftover { pub path: String, #[ts(type = "number")] pub size: u64, pub mtime: f64, pub reason: String }
+    pub struct Leftover { pub path: String, pub size: u64, pub mtime: f64, pub reason: String }
 }
 
 dto! {
     pub struct SimilarFile {
-        pub path: String, #[ts(type = "number")] pub size: u64, pub mtime: f64, pub width: u32, pub height: u32,
+        pub path: String, pub size: u64, pub mtime: f64, pub width: u32, pub height: u32,
         /// Hamming distance to the group's first file (0 = identical hash).
         pub distance: u32,
     }
@@ -75,7 +70,7 @@ dto! {
 
 dto! {
     /// A row in the folder-size or file-type breakdown. `name` is a path (folders) or a category (types).
-    pub struct SizeEntry { pub name: String, #[ts(type = "number")] pub bytes: u64, #[ts(type = "number")] pub files: u64 }
+    pub struct SizeEntry { pub name: String, pub bytes: u64, pub files: u64 }
 }
 
 dto! {
@@ -92,18 +87,17 @@ dto! {
     pub struct UndoInfo { pub folder: String, pub count: u32, pub age_seconds: Option<f64> }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-#[ts(export)]
 pub enum Phase { Walking, Comparing, Hashing, Similar }
 
 dto! {
     pub struct Progress {
         pub phase: Phase,
-        #[ts(type = "number")] pub done: u64,
+        pub done: u64,
         /// None while the total is unknown (the walk). Some(n) once it is, so the bar can be determinate.
-        #[ts(type = "number | null")] pub total: Option<u64>,
-        #[ts(type = "number")] pub bytes: u64,
+        pub total: Option<u64>,
+        pub bytes: u64,
         pub eta_secs: Option<f64>,
         /// Plain-language status line, e.g. "Checking 14 possible duplicates in full".
         pub label: String,
@@ -126,9 +120,8 @@ dto! {
 
 /// Streamed from a scan. Results arrive as soon as each phase finishes, so Sort and Large & Old are on screen
 /// while duplicates are still being hashed.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
-#[ts(export)]
 pub enum ScanEvent {
     Progress { progress: Progress },
     Sort { plan: SortPlan },
@@ -141,7 +134,7 @@ pub enum ScanEvent {
     Redownloads { pairs: Vec<Redownload> },
     Similar { groups: Vec<SimilarGroup> },
     #[serde(rename_all = "camelCase")]
-    Done { cancelled: bool, #[ts(type = "number")] took_ms: u64 },
+    Done { cancelled: bool, took_ms: u64 },
     Error { message: String },
 }
 
@@ -165,6 +158,7 @@ dto! {
         pub older_days: u32,
         pub last_folder: Option<String>,
         pub remember_last_folder: bool,
+        pub similar_images: bool,
         pub pins: Vec<String>,
         pub active_preset: Option<String>,
     }
@@ -172,7 +166,7 @@ dto! {
 
 dto! {
     /// Local tally of what the user sent to the Recycle Bin through Declutter. Never leaves the machine.
-    pub struct SpaceFreed { #[ts(type = "number")] pub bytes: u64, #[ts(type = "number")] pub files: u64, pub since: Option<String> }
+    pub struct SpaceFreed { pub bytes: u64, pub files: u64, pub since: Option<String> }
 }
 
 dto! {
@@ -180,7 +174,7 @@ dto! {
 }
 
 dto! {
-    pub struct BinInfo { #[ts(type = "number")] pub bytes: u64, #[ts(type = "number")] pub items: u64 }
+    pub struct BinInfo { pub bytes: u64, pub items: u64 }
 }
 
 dto! {
@@ -188,9 +182,8 @@ dto! {
 }
 
 /// What `export_csv` writes. The UI sends the rows it is showing; nothing is re-scanned.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
-#[ts(export)]
 pub enum ExportPayload {
     Sort { moves: Vec<Move> },
     Duplicates { groups: Vec<DupGroup> },

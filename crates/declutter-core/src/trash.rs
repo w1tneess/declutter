@@ -25,6 +25,9 @@ pub fn to_recycle_bin(ctx: &Ctx, paths: &[PathBuf], root: Option<&Path>) -> Acti
     };
     let (mut count, mut errors) = (0, Vec::new());
     for p in paths {
+        if ctx.cancelled() {
+            break;
+        }
         let name = p.file_name().unwrap_or_default().to_string_lossy();
         let abs = std::path::absolute(p).unwrap_or_else(|_| p.clone());
         if let Some(b) = &base {
@@ -68,21 +71,54 @@ pub fn to_recycle_bin(ctx: &Ctx, paths: &[PathBuf], root: Option<&Path>) -> Acti
     ActionResult { count, errors }
 }
 
-/// Recycle empty folders, re-checking each is still empty (junk files excepted) right before.
+/// Recycle empty folders, re-checking boundary/links first and emptiness (junk files excepted) right before.
+/// Sorted deepest-first so nested empty folders never fail out of order.
 pub fn trash_empty_dirs(ctx: &Ctx, paths: &[PathBuf], root: &Path) -> ActionResult {
-    let (mut count, mut errors) = (0, Vec::new());
-    for p in paths {
-        if std::fs::symlink_metadata(p).is_err() {
-            continue; // a parent was already removed
+    let base = match require_root(ctx, root) {
+        Ok(b) => b,
+        Err(reason) => {
+            return ActionResult {
+                count: 0,
+                errors: vec![reason],
+            }
         }
-        if !still_empty(p) {
-            let name = p.file_name().unwrap_or_default().to_string_lossy();
+    };
+    let mut ordered = paths.to_vec();
+    ordered.sort_by_cached_key(|p| {
+        (
+            std::cmp::Reverse(p.to_string_lossy().chars().count()),
+            p.clone(),
+        )
+    });
+    let (mut count, mut errors) = (0, Vec::new());
+    for p in &ordered {
+        if ctx.cancelled() {
+            break;
+        }
+        let name = p.file_name().unwrap_or_default().to_string_lossy();
+        let abs = std::path::absolute(p).unwrap_or_else(|_| p.clone());
+        if !is_inside(&abs, &base) || abs.as_os_str().eq_ignore_ascii_case(base.as_os_str()) {
+            errors.push(format!("{name}: outside the chosen folder, skipped"));
+            continue;
+        }
+        if abs.parent().is_some_and(|d| through_link(d, &base)) {
+            errors.push(format!("{name}: inside a linked folder, skipped"));
+            continue;
+        }
+        let Ok(md) = std::fs::symlink_metadata(&abs) else {
+            continue; // a parent was already removed
+        };
+        if md.file_type().is_symlink() {
+            errors.push(format!("{name}: is a link, skipped"));
+            continue;
+        }
+        if !still_empty(&abs) {
             errors.push(format!(
                 "{name}: now contains files or is a project folder, skipped"
             ));
             continue;
         }
-        let r = to_recycle_bin(ctx, std::slice::from_ref(p), Some(root));
+        let r = to_recycle_bin(ctx, std::slice::from_ref(&abs), Some(&base));
         count += r.count;
         errors.extend(r.errors);
     }

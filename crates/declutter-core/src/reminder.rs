@@ -45,9 +45,14 @@ pub fn create_args(exe: &Path) -> Result<Vec<String>, String> {
     .to_vec())
 }
 
-/// Fixed program, argument list passed as-is (no shell), so nothing in it is ever interpreted.
+/// Fixed system path, argument list passed as-is (no shell), so nothing in it is ever interpreted.
 fn schtasks<S: AsRef<OsStr>>(args: &[S]) -> std::io::Result<Output> {
-    Command::new("schtasks.exe")
+    let exe = std::env::var_os("SystemRoot")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from(r"C:\Windows"))
+        .join("System32")
+        .join("schtasks.exe");
+    Command::new(exe)
         .args(args)
         .creation_flags(CREATE_NO_WINDOW)
         .output()
@@ -133,10 +138,19 @@ pub fn status() -> ReminderStatus {
     };
     ReminderStatus {
         // A task switched off in Task Scheduler still exists but will not run.
-        enabled: !xml.contains("<Enabled>false</Enabled>"),
+        enabled: !is_xml_disabled(&xml),
         next_run: query(&["/Query", "/TN", TASK_NAME, "/FO", "CSV", "/NH"])
             .and_then(|t| next_run(&t)),
     }
+}
+
+fn is_xml_disabled(xml: &str) -> bool {
+    let low = xml.to_ascii_lowercase();
+    let Some(start) = low.find("<enabled>") else {
+        return false;
+    };
+    let rest = &low[start + "<enabled>".len()..];
+    rest.trim_start().starts_with("false")
 }
 
 /// The text of the reminder notification for `n` files waiting (0 = say nothing).

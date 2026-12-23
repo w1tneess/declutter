@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use crate::model::{Breakdown, SizeEntry};
-use crate::paths::ext_lower;
+use crate::paths::{is_inside, ext_lower};
 use crate::sort::CATEGORIES;
 use crate::walk::Entry;
 
@@ -34,7 +34,7 @@ pub fn breakdown(root: &Path, entries: &[Entry], top: usize) -> Breakdown {
     let mut types: HashMap<String, (u64, u64)> = HashMap::new();
     for e in entries
         .iter()
-        .filter(|e| e.path.starts_with(root) && e.path != root)
+        .filter(|e| is_inside(&e.path, root) && !e.path.as_os_str().eq_ignore_ascii_case(root.as_os_str()))
     {
         let t = types.entry(category(&e.path).to_owned()).or_default();
         *t = (t.0.saturating_add(e.size), t.1 + 1);

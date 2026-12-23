@@ -38,7 +38,7 @@ pub fn find_leftovers(ctx: &Ctx, entries: &[Entry]) -> Vec<Leftover> {
             && path_key(&e.path).starts_with(&dl)
         {
             "Old installer"
-        } else if x == ".zip" && is_extracted(&e.path) {
+        } else if x == ".zip" && is_extracted(ctx, &e.path) {
             "Unpacked .zip"
         } else {
             continue;
@@ -56,7 +56,7 @@ pub fn find_leftovers(ctx: &Ctx, entries: &[Entry]) -> Vec<Leftover> {
 
 /// True if the folder named like the zip, right next to it, holds every file of the archive at its stored size.
 /// A name match alone proves nothing, and the zip's own folder is never searched.
-fn is_extracted(zip_path: &Path) -> bool {
+fn is_extracted(ctx: &Ctx, zip_path: &Path) -> bool {
     let (Some(parent), Some(stem)) = (zip_path.parent(), zip_path.file_stem()) else {
         return false;
     };
@@ -69,6 +69,9 @@ fn is_extracted(zip_path: &Path) -> bool {
     };
     let mut files = 0;
     for i in 0..archive.len() {
+        if ctx.cancelled() {
+            return false;
+        }
         let Ok(entry) = archive.by_index_data(i) else {
             return false;
         };

@@ -25,6 +25,8 @@ pub mod leftovers;
 pub mod redownloads;
 
 // extras and new features (core-C)
+pub mod context_menu;
+pub mod diag;
 pub mod export;
 pub mod presets;
 pub mod reminder;

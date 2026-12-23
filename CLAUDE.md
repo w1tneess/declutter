@@ -1,22 +1,17 @@
-# Declutter
+# Declutter (Pure Rust)
 
-Windows desktop app that declutters a messy folder safely. Full spec: `SPEC.md` (read it first).
+Pure-Rust native Windows desktop app that declutters a messy folder. Full safety rules: `SPEC.md`.
 
-## Commands (v0.2.2 Python app)
-- Tests: `python -m pytest -q` (config in `pytest.ini`; temp dirs go to `.pytest_tmp/`)
-- Mutation check (after changing rules in `core.py`): `python tools/mutation_check.py`; it must print `all caught`
-- Run: `python -m declutter` from `src/` (or set `PYTHONPATH=src`)
-- Deps: edit `requirements.in` (runtime) / `requirements-dev.in` (tests + PyInstaller); `requirements.txt` and `requirements-dev.txt` are generated hash-pinned locks, installed with `pip install --require-hashes -r requirements-dev.txt`. Regenerate with the `pip-compile` commands in `requirements-dev.in`.
-
-## Layout (v0.2.2 Python app, the oracle until 1.0 ships)
-- `src/declutter/core.py` has all file logic, no GUI imports. Test it, don't trust it.
-- `src/declutter/app.py` is the CustomTkinter UI. Long work runs on a thread and reports through a queue.
-- 1.0 is Rust (`crates/`) + Tauri 2 (`src-tauri/`) + React (`ui/`); read `docs/ARCHITECTURE.md` first. On the maintainer's PC Smart App Control blocks locally built Rust binaries, so do not run `cargo` there; CI is the compiler.
+## Workspace layout
+- `crates/declutter-core/` — scanning, safety checks, planning, undo, Recycle Bin, perceptual hash cache, presets, diagnostics log, Explorer context menu, and Win32 helpers (all `unsafe` lives in `platform.rs`).
+- `crates/declutter-app/` — threaded scan pipeline, memoized validation layer, and `--remind` mode (UI-agnostic).
+- `crates/declutter-gui/` — native Windows desktop UI built with `eframe`/`egui` (`glow` backend), `rfd` dialogs, `image` async side-by-side previews, `winrt-notification` toasts, and `winresource` icon + `longPathAware` / `PerMonitorV2` manifest.
+- `tests/golden/` — behavioral contract JSON fixtures verified by `cargo test -p declutter-core`.
+- `website/` — Vite + React marketing and interactive simulation site (zero third-party fonts/scripts; only `api.github.com`).
 
 ## Rules
-- Safety rules in `SPEC.md` are non-negotiable. Ask before changing them.
-- Never permanently delete; use the Recycle Bin. Re-check the disk right before every action.
+- Safety rules in `SPEC.md` are non-negotiable.
+- Never permanently delete; always send to the Recycle Bin on local fixed drives.
+- All `unsafe` Win32 calls live inside `crates/declutter-core/src/platform.rs` with `// SAFETY:` comments.
 - Tests must never touch real user folders.
-- Smallest change that solves the problem. Don't invent library APIs; check the docs.
-- Plan and backlog: see ROADMAP.md. Do not put status, test counts or PR numbers in this file.
-- Develop and test on Python 3.12, the version CI and the release build use.
+- On Windows machines with Smart App Control in enforcement mode, CI (`rust.yml`) compiles and tests Rust binaries.

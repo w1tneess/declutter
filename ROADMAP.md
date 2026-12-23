@@ -9,7 +9,23 @@ Rules for every item: tests first, core.py stays free of GUI imports, no hex col
 - **v0.2.1** (2026-10-19): R1 to R5 below: trust cues, local diagnostics log, pin from the Sort row, project and portable-app boundary, UI polish.
 - **v0.2.2** (2026-10-20): the 300-row list-rebuild freeze fix (R5).
 
-## 1.0 rewrite: Rust core + Tauri 2 + React UI (`crates/`, `src-tauri/`, `ui/`)
+## 1.1 pure Rust rewrite (`v1-pure-rust` branch)
+Replaces the Tauri 2 + React shell and removes the legacy Python app. Native `eframe`/`egui` desktop UI (`crates/declutter-gui`), zero WebView2 runtime, single standalone executable (`Declutter.exe` + `Declutter-portable.zip` + `SHA256SUMS.txt`).
+
+Completed in `v1-pure-rust`:
+- Full pure-Rust workspace (`declutter-core`, `declutter-app`, `declutter-gui`), CI green (`Audit` + `Rust` tests, golden fixtures, clippy `-D warnings`, release artifact).
+- Fixed all audit bugs: preset ID auto-generation & malformed-entry preservation, visible-only filtering/selection/actions across all tabs, weekly reminder decoupled from `remember_last_folder`, transient undo error preservation, `trash_empty_dirs` deepest-first + pre-check order, `trash_similar` symlink/size guard moved to core, trailing-slash pins, atomic unique temp writes, bounded LRU hash/phash caches, `SHQueryRecycleBinW` exact Recycle Bin totals, NTFS hard-link exclusion, `Ctrl+A` keep-one fix in Similar images.
+- Added features: real async side-by-side image previews, Explorer right-click `"Tidy with Declutter"` (HKCU, no admin), CLI folder argument, drag-and-drop folders, local rotating diagnostics log + copy/open UI, file AND folder pinning directly from rows, `Ctrl+1..7` / `Ctrl+F` / `Ctrl+A` shortcuts.
+- Website updated and refined (`website/`): 5-tab simulation (with Sort preset switcher & Similar images side-by-side preview), `npm audit fix` (0 vulnerabilities), mobile QA pass verified at `390×844`.
+
+Still open (requires signing or a machine without Smart App Control):
+- Merge `v1-pure-rust` into `main` and tag `v1.1.0` to publish the pure-Rust GitHub Release.
+- Recapture `website/public/app-*.png` screenshots from the pure-Rust `Declutter.exe` binary.
+- Run real-device hand checks (cross-volume C:→D: move, USB/network refusal, OneDrive online-only files, Recycle Bin disabled on a fixed drive).
+- Code signing (SignPath Foundation application / Azure Artifact Signing fallback) — see `docs/DISTRIBUTION.md`.
+- Run `criterion` benchmarks (`walk`, `dupes`) and fill in `docs/PERF.md`.
+
+## 1.0 rewrite (historical): Rust core + Tauri 2 + React UI (`crates/`, `src-tauri/`, `ui/`)
 Behaviour is fixed by `docs/CONTRACT.md` and proven by golden fixtures generated from the Python app. The Python app stays as the oracle. 1.0.0 is released unsigned, ahead of the hand checks listed below.
 
 | | Milestone | Status |

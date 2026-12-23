@@ -17,6 +17,7 @@ use crate::ctx::Ctx;
 use crate::hashcache::HashCache;
 use crate::model::{ActionResult, DupGroup, FileRef, Phase, Progress};
 use crate::paths::{ext_lower, ATTR_CLOUD_ONLY, DEAD_EXTS, SKIP_SORT_EXTS};
+use crate::platform::file_id;
 use crate::trash::to_recycle_bin;
 use crate::walk::Entry;
 
@@ -68,13 +69,14 @@ pub fn find_duplicates(ctx: &Ctx, entries: &[Entry], min_size: u64) -> Vec<DupGr
         .flatten()
         .collect();
 
+    let pool = build_pool();
     let meter = Meter::start(
         ctx,
         Phase::Comparing,
         sized.len() as u64,
         format!("Comparing {} files of equal size…", sized.len()),
     );
-    let ends = par_map(&sized, |buf, e| {
+    let ends = par_map(pool.as_ref(), &sized, |buf, e| {
         let h = ends_hash(ctx, &e.path, buf);
         meter.add(1);
         h
@@ -92,7 +94,7 @@ pub fn find_duplicates(ctx: &Ctx, entries: &[Entry], min_size: u64) -> Vec<DupGr
         .filter(|((size, _), _)| *size > 2 * PARTIAL as u64)
         .flat_map(|(_, v)| v.iter().copied())
         .collect();
-    let full = full_hashes(ctx, &big);
+    let full = full_hashes(ctx, pool.as_ref(), &big);
 
     let mut groups = Vec::new();
     for ((size, ends), fs) in by_ends {
@@ -107,6 +109,16 @@ pub fn find_duplicates(ctx: &Ctx, entries: &[Entry], min_size: u64) -> Vec<DupGr
             }
         }
         for mut same in buckets.into_values().filter(|v| v.len() > 1) {
+            // Hard links share the exact same underlying bytes on disk, so trashing one frees 0 bytes.
+            // Keep one representative per (volume_serial, file_index).
+            let mut seen_ids = HashSet::new();
+            same.retain(|e| match file_id(&e.path) {
+                Some(id) => seen_ids.insert(id),
+                None => true,
+            });
+            if same.len() < 2 {
+                continue;
+            }
             same.sort_by(|a, b| {
                 a.mtime
                     .total_cmp(&b.mtime)
@@ -134,7 +146,11 @@ pub fn find_duplicates(ctx: &Ctx, entries: &[Entry], min_size: u64) -> Vec<DupGr
 }
 
 /// Full SHA-256 of each file, from the persistent cache where its size and mtime still match.
-fn full_hashes<'a>(ctx: &Ctx, files: &[&'a Entry]) -> HashMap<&'a Path, Sha> {
+fn full_hashes<'a>(
+    ctx: &Ctx,
+    pool: Option<&rayon::ThreadPool>,
+    files: &[&'a Entry],
+) -> HashMap<&'a Path, Sha> {
     let mut out = HashMap::new();
     if files.is_empty() {
         return out;
@@ -155,7 +171,7 @@ fn full_hashes<'a>(ctx: &Ctx, files: &[&'a Entry]) -> HashMap<&'a Path, Sha> {
         todo.iter().map(|e| e.size).sum(),
         format!("Checking {} possible duplicates in full…", files.len()),
     );
-    let hashed = par_map(&todo, |buf, e| full_hash(ctx, e, buf, &meter));
+    let hashed = par_map(pool, &todo, |buf, e| full_hash(ctx, e, buf, &meter));
     for (&e, h) in todo.iter().zip(hashed) {
         if let Some(h) = h {
             cache.put(&e.path, e.size, e.mtime, h);
@@ -167,22 +183,28 @@ fn full_hashes<'a>(ctx: &Ctx, files: &[&'a Entry]) -> HashMap<&'a Path, Sha> {
     out
 }
 
-/// Map on a dedicated pool, each worker reusing one CHUNK buffer.
-fn par_map<T: Sync, R: Send>(items: &[T], f: impl Fn(&mut [u8], &T) -> R + Sync) -> Vec<R> {
-    // shortcut: min(4, cores) suits SSDs; a spinning disk would do better with 1-2 threads, which needs a
-    // seek-penalty query (IOCTL_STORAGE_QUERY_PROPERTY) behind Platform, since unsafe Win32 lives only there.
+fn build_pool() -> Option<rayon::ThreadPool> {
     let threads = std::thread::available_parallelism()
         .map_or(1, |n| n.get())
         .min(4);
+    rayon::ThreadPoolBuilder::new().num_threads(threads).build().ok()
+}
+
+/// Map on a reused pool, each worker reusing one CHUNK buffer.
+fn par_map<T: Sync, R: Send>(
+    pool: Option<&rayon::ThreadPool>,
+    items: &[T],
+    f: impl Fn(&mut [u8], &T) -> R + Sync,
+) -> Vec<R> {
     let run = || -> Vec<R> {
         items
             .par_iter()
             .map_init(|| vec![0u8; CHUNK], |buf, t| f(buf.as_mut_slice(), t))
             .collect()
     };
-    match rayon::ThreadPoolBuilder::new().num_threads(threads).build() {
-        Ok(pool) => pool.install(run),
-        Err(_) => {
+    match pool {
+        Some(p) => p.install(run),
+        None => {
             let mut buf = vec![0u8; CHUNK];
             items.iter().map(|t| f(buf.as_mut_slice(), t)).collect()
         }

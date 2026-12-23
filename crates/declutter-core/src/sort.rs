@@ -170,8 +170,15 @@ pub fn apply_moves(
     let mut done = Vec::new();
     let mut errors = Vec::new();
     for m in moves {
+        if ctx.cancelled() {
+            break;
+        }
         let (src, dst) = (Path::new(&m.src), Path::new(&m.dst));
         let name = src.file_name().unwrap_or_default().to_string_lossy();
+        if stays(&ext_lower(src)) {
+            errors.push(format!("{name}: shortcut, config or partial download, skipped"));
+            continue;
+        }
         if let Some(b) = &base {
             if !(is_inside(src, b) && is_inside(dst, b)) {
                 errors.push(format!("{name}: outside the chosen folder, skipped"));

@@ -49,9 +49,11 @@ pub enum BtnKind {
 
 pub fn button(ui: &mut Ui, p: Palette, kind: BtnKind, icon: Option<Icon>, text: &str, enabled: bool) -> Response {
     let icon_w = if icon.is_some() { 20.0 } else { 0.0 };
+    let pad_l = if icon.is_some() { 10.0 } else { 14.0 };
+    let pad_r = 14.0;
     let font = FontId::proportional(13.5);
     let galley = ui.painter().layout_no_wrap(text.to_owned(), font.clone(), p.text);
-    let size = vec2(galley.size().x + icon_w + 24.0, 36.0);
+    let size = vec2(galley.size().x + icon_w + pad_l + pad_r, 36.0);
     let (rect, resp) = ui.allocate_exact_size(size, if enabled { Sense::click() } else { Sense::hover() });
     if enabled && resp.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -75,20 +77,34 @@ pub fn button(ui: &mut Ui, p: Palette, kind: BtnKind, icon: Option<Icon>, text: 
     };
 
     let painter = ui.painter();
-    painter.rect_filled(rect, CornerRadius::same(8), fill);
+    let draw_rect = if enabled && resp.is_pointer_button_down_on() {
+        rect.shrink(0.5)
+    } else {
+        rect
+    };
+    painter.rect_filled(draw_rect, CornerRadius::same(8), fill);
     if border != Color32::TRANSPARENT {
-        painter.rect_stroke(rect, CornerRadius::same(8), Stroke::new(1.0_f32, border), StrokeKind::Inside);
+        painter.rect_stroke(draw_rect, CornerRadius::same(8), Stroke::new(1.0_f32, border), StrokeKind::Inside);
     }
 
-    let content_w = galley.size().x + icon_w;
-    let mut x = rect.center().x - content_w * 0.5;
+    let mut x = draw_rect.left() + pad_l;
     if let Some(ic) = icon {
-        let ir = Rect::from_center_size(pos2(x + 7.5, rect.center().y), vec2(15.0, 15.0));
+        let ir = Rect::from_center_size(pos2(x + 7.5, draw_rect.center().y), vec2(15.0, 15.0));
         icons::paint(painter, ir, ic, fg);
         x += icon_w;
     }
-    painter.text(pos2(x, rect.center().y), Align2::LEFT_CENTER, text, font, fg);
+    painter.text(pos2(x, draw_rect.center().y), Align2::LEFT_CENTER, text, font, fg);
     resp
+}
+
+pub fn keycap(ui: &mut Ui, p: Palette, label: &str) {
+    let font = FontId::monospace(10.5);
+    let galley = ui.painter().layout_no_wrap(label.to_owned(), font.clone(), p.text_muted);
+    let size = vec2(galley.size().x + 10.0, 19.0);
+    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+    ui.painter().rect_filled(rect, CornerRadius::same(4), p.surface_alt);
+    ui.painter().rect_stroke(rect, CornerRadius::same(4), Stroke::new(1.0_f32, p.border), StrokeKind::Inside);
+    ui.painter().text(rect.center(), Align2::CENTER_CENTER, label, font, p.text_muted);
 }
 
 pub fn badge(ui: &mut Ui, _p: Palette, text: &str, bg: Color32, fg: Color32) {

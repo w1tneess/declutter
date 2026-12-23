@@ -213,23 +213,59 @@ export default function Demo() {
     e.target.value = '';
   };
 
+  const tabRefs = useRef([]);
+  const tabsListRef = useRef(null);
+  const [tabsOverflow, setTabsOverflow] = useState(false);
+
+  useEffect(() => {
+    const el = tabsListRef.current;
+    if (!el) return undefined;
+    const check = () => setTabsOverflow(el.scrollWidth - el.clientWidth - el.scrollLeft > 4);
+    check();
+    el.addEventListener('scroll', check, { passive: true });
+    window.addEventListener('resize', check);
+    return () => {
+      el.removeEventListener('scroll', check);
+      window.removeEventListener('resize', check);
+    };
+  }, []);
+
+  const onTabKeyDown = (e, idx) => {
+    let nextIdx = null;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % TABS.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + TABS.length) % TABS.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = TABS.length - 1;
+    if (nextIdx === null) return;
+    e.preventDefault();
+    const [id] = TABS[nextIdx];
+    setTab(id);
+    setStatus('');
+    tabRefs.current[nextIdx]?.focus();
+  };
+
   return (
     <div className="demo">
-      <div className="demo-tabs" role="tablist" aria-label="Declutter tools">
-        {TABS.map(([id, label]) => (
-          <button
-            key={id}
-            id={`tab-${id}`}
-            role="tab"
-            type="button"
-            aria-selected={tab === id}
-            aria-controls="demo-panel"
-            className="demo-tab"
-            onClick={() => { setTab(id); setStatus(''); }}
-          >
-            {label}
-          </button>
-        ))}
+      <div className={`demo-tabs-wrap ${tabsOverflow ? 'has-overflow' : ''}`}>
+        <div ref={tabsListRef} className="demo-tabs" role="tablist" aria-label="Declutter tools">
+          {TABS.map(([id, label], idx) => (
+            <button
+              key={id}
+              ref={el => { tabRefs.current[idx] = el; }}
+              id={`tab-${id}`}
+              role="tab"
+              type="button"
+              tabIndex={tab === id ? 0 : -1}
+              aria-selected={tab === id}
+              aria-controls="demo-panel"
+              className="demo-tab"
+              onClick={() => { setTab(id); setStatus(''); }}
+              onKeyDown={e => onTabKeyDown(e, idx)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="demo-panel" id="demo-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>

@@ -894,12 +894,13 @@ impl eframe::App for DeclutterApp {
                     .inner_margin(Margin::symmetric(12, 16)),
             )
             .show(ctx, |ui| {
-                // Brand header
+                // Brand header — exact Sorted Folder logo tile matching assets/logo-mark.svg
                 ui.horizontal(|ui| {
-                    let (badge_r, _) = ui.allocate_exact_size(egui::vec2(32.0, 32.0), egui::Sense::hover());
-                    ui.painter().rect_filled(badge_r, CornerRadius::same(8), p.accent);
-                    icons::paint(ui.painter(), badge_r.shrink(7.0), Icon::Brand, p.on_accent);
-                    ui.add_space(4.0);
+                    let brand_blue = egui::Color32::from_rgb(0, 99, 177);
+                    let (badge_r, _) = ui.allocate_exact_size(egui::vec2(36.0, 36.0), egui::Sense::hover());
+                    ui.painter().rect_filled(badge_r, CornerRadius::same(9), brand_blue);
+                    icons::paint(ui.painter(), badge_r.shrink(5.0), Icon::Brand, brand_blue);
+                    ui.add_space(6.0);
                     ui.vertical(|ui| {
                         ui.spacing_mut().item_spacing.y = 0.0;
                         ui.label(egui::RichText::new("Declutter").size(16.0).strong().color(p.text));
@@ -993,6 +994,15 @@ impl eframe::App for DeclutterApp {
                             if let Some(eta) = self.progress.as_ref().and_then(|pr| pr.eta_secs) {
                                 ui.label(egui::RichText::new(widgets::eta_text(eta)).size(12.0).color(p.text_subtle));
                             }
+                        } else if !self.busy {
+                            widgets::keycap(ui, p, "Esc");
+                            ui.label(egui::RichText::new("Close").size(11.5).color(p.text_subtle));
+                            ui.add_space(8.0);
+                            widgets::keycap(ui, p, "Ctrl+A");
+                            ui.label(egui::RichText::new("Select").size(11.5).color(p.text_subtle));
+                            ui.add_space(8.0);
+                            widgets::keycap(ui, p, "Ctrl+F");
+                            ui.label(egui::RichText::new("Filter").size(11.5).color(p.text_subtle));
                         }
                     });
                 });

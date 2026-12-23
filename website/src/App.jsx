@@ -91,12 +91,7 @@ export default function App() {
       <header className="site-nav">
         <div className="wrap nav-row">
           <a href="#top" className="brand" aria-label="Declutter, back to top">
-            <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
-              <rect width="32" height="32" rx="7" fill="var(--accent)" />
-              <rect x="7" y="7" width="18" height="8" rx="2" fill="var(--on-accent)" />
-              <rect x="7" y="17" width="8" height="8" rx="2" fill="var(--on-accent)" fillOpacity=".72" />
-              <rect x="17" y="17" width="8" height="8" rx="2" fill="var(--on-accent)" fillOpacity=".72" />
-            </svg>
+            <img src="./favicon.svg" alt="" className="brand-mark" width="26" height="26" />
             <span>Declutter</span>
           </a>
           <nav aria-label="Page sections">
@@ -115,6 +110,10 @@ export default function App() {
         <section className="hero" id="top">
           <div className="wrap hero-grid">
             <div className="hero-copy">
+              <span className="eyebrow">
+                <span className="eyebrow-dot" aria-hidden="true" />
+                <span>{release.version ? `${release.version} · ` : 'v1.1.0 · '}Pure Rust for Windows 10 &amp; 11</span>
+              </span>
               <h1>Tidy a messy folder, check every change first</h1>
               <p className="lead">
                 Declutter sorts loose files, finds exact duplicates and similar images, spots large old files and empty folders, and sends removals to the Recycle Bin.
@@ -127,9 +126,9 @@ export default function App() {
                 <a href={REPO} className="btn btn-quiet btn-large">View source</a>
               </div>
               <p className="hero-meta">
-                <span>{release.version ? release.version : 'v1.1.0'}</span>
-                <span>Pure Rust</span>
-                <span>Windows 10 &amp; 11</span>
+                <span>No WebView2</span>
+                <span>Recycle Bin only</span>
+                <span>No telemetry</span>
                 <span>MIT License</span>
               </p>
               <p className="hero-fine">
@@ -142,17 +141,24 @@ export default function App() {
 
         <section className="band" id="try">
           <div className="wrap">
-            <h2>Try the five tools</h2>
-            <p className="section-lead">
-              Work through a sample Downloads folder, switch sort presets, and compare simulated photo groups. Every action asks to confirm first, as it does in the app. This is a simulation in your browser and moves no real files.
-            </p>
+            <div className="section-head">
+              <h2>Try the five tools</h2>
+              <p className="section-lead">
+                Work through a sample Downloads folder, switch sort presets, and compare simulated photo groups. Every action asks to confirm first, as it does in the app. This is a simulation in your browser and moves no real files.
+              </p>
+            </div>
             <Demo />
           </div>
         </section>
 
         <section className="band" id="tools">
           <div className="wrap">
-            <h2>What each tool does, and what it holds back</h2>
+            <div className="section-head">
+              <h2>What each tool does, and what it holds back</h2>
+              <p className="section-lead">
+                Five focused tools, one consistent review flow, and no hidden bulk deletions.
+              </p>
+            </div>
             <div className="tool-table" role="table" aria-label="The five tools">
               <div className="tool-head" role="row">
                 <span role="columnheader">Tool</span>
@@ -167,11 +173,18 @@ export default function App() {
                 </div>
               ))}
             </div>
-            <div className="also-grid">
+            <div className="bento-grid">
               {ALSO_BUILT_IN.map(([title, text]) => (
-                <div className="also-item" key={title}>
+                <div className="bento-card" key={title}>
                   <h3>{title}</h3>
                   <p>{text}</p>
+                  {title === 'Keyboard shortcuts' && (
+                    <div className="bento-keys" aria-hidden="true">
+                      <kbd>Ctrl+1–7</kbd>
+                      <kbd>Ctrl+F</kbd>
+                      <kbd>Ctrl+A</kbd>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -303,7 +316,10 @@ export default function App() {
 
       <footer className="site-footer">
         <div className="wrap footer-row">
-          <p>Declutter {release.version ?? 'v1.1.0'} &middot; MIT License &middot; &copy; 2026 w1tneess</p>
+          <p className="footer-brand">
+            <img src="./favicon.svg" alt="" width="20" height="20" />
+            <span>Declutter {release.version ?? 'v1.1.0'} &middot; MIT License &middot; &copy; 2026 w1tneess</span>
+          </p>
           <ul>
             <li><a href={REPO}>GitHub</a></li>
             <li><a href={`${REPO}/releases`}>Releases</a></li>

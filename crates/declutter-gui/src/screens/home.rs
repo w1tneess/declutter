@@ -237,14 +237,20 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
             }
         }
 
-        // Quiet safety summary line on Home
+        // Quiet safety + keyboard summary strip on Home
         ui.add_space(20.0);
         ui.separator();
-        ui.add_space(8.0);
-        ui.label(
-            egui::RichText::new("Preview before every change  ·  Recycle Bin on local fixed drives  ·  Undo last sort  ·  Offline and local")
-                .size(12.0)
-                .color(p.text_subtle),
-        );
+        ui.add_space(10.0);
+        ui.horizontal_wrapped(|ui| {
+            ui.label(
+                egui::RichText::new("Preview before every change  ·  Recycle Bin on local fixed drives  ·  Undo last sort  ·  Offline and local")
+                    .size(12.0)
+                    .color(p.text_subtle),
+            );
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.label(egui::RichText::new("Jump tabs").size(11.5).color(p.text_subtle));
+                widgets::keycap(ui, p, "Ctrl+1–7");
+            });
+        });
     });
 }

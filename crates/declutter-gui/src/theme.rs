@@ -44,30 +44,30 @@ impl Palette {
     pub fn light() -> Self {
         Self {
             dark: false,
-            bg: Color32::from_rgb(244, 246, 249),
-            sidebar: Color32::from_rgb(236, 240, 245),
-            surface: Color32::WHITE,
-            surface_alt: Color32::from_rgb(240, 243, 248),
-            surface_hover: Color32::from_rgb(232, 237, 244),
-            surface_pressed: Color32::from_rgb(222, 228, 238),
-            selected: Color32::from_rgb(226, 239, 252),
-            border: Color32::from_rgb(219, 225, 234),
-            border_strong: Color32::from_rgb(174, 183, 196),
-            text: Color32::from_rgb(18, 23, 32),
-            text_muted: Color32::from_rgb(76, 86, 104),
-            text_subtle: Color32::from_rgb(98, 109, 128),
-            accent: Color32::from_rgb(0, 99, 177),
-            accent_hover: Color32::from_rgb(0, 78, 140),
-            accent_soft: Color32::from_rgb(228, 240, 252),
-            accent_text: Color32::from_rgb(0, 86, 154),
+            bg: Color32::from_rgb(244, 246, 249),          // #f4f6f9
+            sidebar: Color32::from_rgb(236, 240, 245),     // #ecf0f5
+            surface: Color32::WHITE,                       // #ffffff
+            surface_alt: Color32::from_rgb(237, 241, 246), // #edf1f6
+            surface_hover: Color32::from_rgb(230, 236, 243),
+            surface_pressed: Color32::from_rgb(220, 227, 237),
+            selected: Color32::from_rgb(228, 240, 252),    // #e4f0fc
+            border: Color32::from_rgb(221, 226, 234),      // #dde2ea
+            border_strong: Color32::from_rgb(138, 148, 166), // #8a94a6 (3.06:1 on #fff)
+            text: Color32::from_rgb(18, 23, 32),           // #121720 (17.96:1 on #fff)
+            text_muted: Color32::from_rgb(76, 86, 104),    // #4c5668 (7.40:1 on #fff)
+            text_subtle: Color32::from_rgb(95, 106, 125),  // #5f6a7d (5.05:1 on #f4f6f9)
+            accent: Color32::from_rgb(0, 99, 177),         // #0063b1 (6.14:1 w/ #fff)
+            accent_hover: Color32::from_rgb(0, 78, 140),   // #004e8c
+            accent_soft: Color32::from_rgb(228, 240, 252), // #e4f0fc
+            accent_text: Color32::from_rgb(0, 86, 154),    // #00569a (6.93:1 on #f4f6f9)
             on_accent: Color32::WHITE,
-            danger: Color32::from_rgb(196, 43, 28),
+            danger: Color32::from_rgb(196, 43, 28),        // #c42b1c (5.66:1 w/ #fff)
             danger_hover: Color32::from_rgb(164, 34, 22),
             danger_soft: Color32::from_rgb(252, 235, 233),
             danger_text: Color32::from_rgb(168, 32, 20),
             on_danger: Color32::WHITE,
-            warning: Color32::from_rgb(138, 83, 0),
-            warning_soft: Color32::from_rgb(253, 244, 218),
+            warning: Color32::from_rgb(138, 83, 0),        // #8a5300 (5.77:1 on #fdf4da)
+            warning_soft: Color32::from_rgb(253, 244, 218), // #fdf4da
             success: Color32::from_rgb(22, 121, 63),
             track: Color32::from_rgb(214, 220, 230),
             scrim: Color32::from_black_alpha(96),
@@ -89,39 +89,39 @@ impl Palette {
     pub fn dark() -> Self {
         Self {
             dark: true,
-            bg: Color32::from_rgb(14, 17, 23),
-            sidebar: Color32::from_rgb(19, 23, 32),
-            surface: Color32::from_rgb(24, 29, 39),
-            surface_alt: Color32::from_rgb(30, 36, 48),
-            surface_hover: Color32::from_rgb(35, 42, 55),
-            surface_pressed: Color32::from_rgb(42, 50, 66),
-            selected: Color32::from_rgb(21, 44, 70),
-            border: Color32::from_rgb(40, 48, 62),
-            border_strong: Color32::from_rgb(72, 82, 100),
-            text: Color32::from_rgb(232, 236, 242),
-            text_muted: Color32::from_rgb(160, 170, 184),
-            text_subtle: Color32::from_rgb(126, 137, 155),
-            accent: Color32::from_rgb(77, 163, 255),
-            accent_hover: Color32::from_rgb(107, 180, 255),
-            accent_soft: Color32::from_rgb(20, 41, 66),
-            accent_text: Color32::from_rgb(124, 192, 255),
-            on_accent: Color32::from_rgb(7, 19, 34),
-            danger: Color32::from_rgb(229, 72, 77),
-            danger_hover: Color32::from_rgb(240, 104, 109),
+            bg: Color32::from_rgb(11, 14, 20),             // #0b0e14
+            sidebar: Color32::from_rgb(16, 20, 28),        // #10141c
+            surface: Color32::from_rgb(20, 25, 34),        // #141922
+            surface_alt: Color32::from_rgb(27, 34, 48),    // #1b2230
+            surface_hover: Color32::from_rgb(33, 41, 56),
+            surface_pressed: Color32::from_rgb(40, 49, 67),
+            selected: Color32::from_rgb(19, 40, 64),       // #132840
+            border: Color32::from_rgb(39, 48, 65),         // #273041
+            border_strong: Color32::from_rgb(93, 105, 126), // #5d697e (3.18:1 on #141922)
+            text: Color32::from_rgb(238, 241, 246),        // #eef1f6 (17.06:1 on #0b0e14)
+            text_muted: Color32::from_rgb(165, 175, 191),  // #a5afbf (8.72:1 on #0b0e14)
+            text_subtle: Color32::from_rgb(133, 145, 165), // #8591a5 (5.53:1 on #141922)
+            accent: Color32::from_rgb(88, 168, 255),       // #58a8ff (7.59:1 w/ #061220)
+            accent_hover: Color32::from_rgb(116, 184, 255), // #74b8ff
+            accent_soft: Color32::from_rgb(19, 40, 64),    // #132840
+            accent_text: Color32::from_rgb(126, 192, 255), // #7ec0ff (10.00:1 on #0b0e14)
+            on_accent: Color32::from_rgb(6, 18, 32),       // #061220
+            danger: Color32::from_rgb(240, 113, 120),      // #f07178 (6.60:1 w/ #1f0b0d)
+            danger_hover: Color32::from_rgb(245, 136, 142),
             danger_soft: Color32::from_rgb(56, 26, 30),
-            danger_text: Color32::from_rgb(255, 148, 152),
-            on_danger: Color32::from_rgb(26, 10, 12),
-            warning: Color32::from_rgb(235, 186, 62),
-            warning_soft: Color32::from_rgb(52, 42, 18),
+            danger_text: Color32::from_rgb(255, 160, 165),
+            on_danger: Color32::from_rgb(31, 11, 13),      // #1f0b0d
+            warning: Color32::from_rgb(242, 193, 78),      // #f2c14e (9.01:1 on #2e2511)
+            warning_soft: Color32::from_rgb(46, 37, 17),   // #2e2511
             success: Color32::from_rgb(76, 195, 138),
             track: Color32::from_rgb(44, 52, 66),
-            scrim: Color32::from_black_alpha(148),
+            scrim: Color32::from_black_alpha(152),
             card_shadow: Shadow::NONE,
             flyout_shadow: Shadow {
-                offset: [0, 8],
-                blur: 24,
+                offset: [0, 10],
+                blur: 28,
                 spread: 0,
-                color: Color32::from_black_alpha(108),
+                color: Color32::from_black_alpha(120),
             },
         }
     }

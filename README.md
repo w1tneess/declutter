@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/icon-512.png" width="88" height="88" alt="Declutter logo" />
+
 <h1>Declutter</h1>
 
 <p>

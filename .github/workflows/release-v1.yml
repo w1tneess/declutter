@@ -75,7 +75,8 @@ jobs:
           retention-days: 7
 
   publish:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v1.')
+    # A v1.* tag push only, whatever the triggers above become: no branch push and no dry run gets a write token.
+    if: ${{ !failure() && !cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v1.') }}
     needs: checksums
     runs-on: ubuntu-latest
     permissions:

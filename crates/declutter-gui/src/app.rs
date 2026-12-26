@@ -129,6 +129,7 @@ pub struct DeclutterApp {
     pub palette: Palette,
     pub page: Page,
     pub version: String,
+    logo: egui::TextureHandle,
     pub quick: QuickFolders,
     pub settings: Settings,
     pub presets: Vec<Preset>,
@@ -202,7 +203,16 @@ impl DeclutterApp {
         let reminder = backend.reminder_status();
         let ctx_menu_on = backend.context_menu_status();
 
+        let image = image::load_from_memory(include_bytes!("../../../assets/icon-512.png"))
+            .expect("embedded Declutter logo")
+            .into_rgba8();
+        let logo = cc.egui_ctx.load_texture(
+            "declutter-logo",
+            egui::ColorImage::from_rgba_unmultiplied([image.width() as usize, image.height() as usize], &image),
+            egui::TextureOptions::LINEAR,
+        );
         let mut this = Self {
+            logo,
             backend,
             palette,
             page: Page::Home,
@@ -895,12 +905,8 @@ impl eframe::App for DeclutterApp {
                     .inner_margin(Margin::symmetric(12, 16)),
             )
             .show(ctx, |ui| {
-                // Brand header — exact Sorted Folder logo tile matching assets/logo-mark.svg
                 ui.horizontal(|ui| {
-                    let brand_blue = egui::Color32::from_rgb(0, 99, 177);
-                    let (badge_r, _) = ui.allocate_exact_size(egui::vec2(36.0, 36.0), egui::Sense::hover());
-                    ui.painter().rect_filled(badge_r, CornerRadius::same(9), brand_blue);
-                    icons::paint(ui.painter(), badge_r.shrink(5.0), Icon::Brand, brand_blue);
+                    ui.image((self.logo.id(), egui::vec2(36.0, 36.0)));
                     ui.add_space(6.0);
                     ui.vertical(|ui| {
                         ui.spacing_mut().item_spacing.y = 0.0;

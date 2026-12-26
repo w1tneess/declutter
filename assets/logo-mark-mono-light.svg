@@ -1,8 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
-  <rect width="1024" height="1024" rx="228" fill="#EEF1F6"/>
-  <path d="M188 268Q188 212 244 212H404Q442 212 466 240Q492 288 528 288H780Q836 288 836 344V440H188Z" fill="#A5AFBF"/>
-  <rect x="188" y="344" width="648" height="468" rx="68" fill="#121720"/>
-  <rect x="298" y="450" width="428" height="64" rx="32" fill="#EEF1F6"/>
-  <rect x="298" y="546" width="312" height="64" rx="32" fill="#EEF1F6"/>
-  <rect x="298" y="642" width="196" height="64" rx="32" fill="#EEF1F6"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="15" fill="#FFFFFF"/>
+  <path fill="#162038" fill-rule="evenodd" d="M14 16Q14 12 18 12H31C44 12 52 20 52 32S44 52 31 52H18Q14 52 14 48ZM23 25V40Q23 42 25 42H39Q41 42 41 40V29Q41 27 39 27H33L29 23H25Q23 23 23 25Z"/>
 </svg>

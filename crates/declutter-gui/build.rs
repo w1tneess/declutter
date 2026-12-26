@@ -3,6 +3,7 @@ fn main() {
     {
         let mut res = winresource::WindowsResource::new();
         let icon = std::path::Path::new("../../assets/icon.ico");
+        println!("cargo:rerun-if-changed={}", icon.display());
         if icon.exists() {
             res.set_icon("../../assets/icon.ico");
         }

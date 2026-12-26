@@ -224,15 +224,15 @@ export default function App() {
           <div className="wrap">
             <h2>The app</h2>
             <p className="section-lead">
-              Follows your Windows light or dark setting, or switch manually in Settings. Screenshots below are from the earlier v1 interface using generated test files.
+              Declutter follows your Windows theme. You can also choose light or dark mode in Settings. These screenshots show sample files in the native Windows app.
             </p>
             <div className="shots">
               <figure>
-                <img src="./app-duplicates-light.png" width="1100" height="720" loading="lazy" alt="The Duplicates screen in the light theme. Each group lists its copies with a Keep option on the oldest, and a Send to Recycle Bin button at the bottom." />
+                <img src="./app-duplicates-light.png" width="1180" height="760" loading="lazy" alt="The Duplicates screen in the light theme. Each group lists its copies with a Keep option on the oldest, and a Send to Recycle Bin button at the bottom." />
                 <figcaption>Duplicates, light theme</figcaption>
               </figure>
               <figure>
-                <img src="./app-large-old-dark.png" width="1375" height="900" loading="lazy" alt="The Large and old files screen in the dark theme, with size and age filters, nothing ticked, and a Send to Recycle Bin button." />
+                <img src="./app-large-old-dark.png" width="1180" height="760" loading="lazy" alt="The Large and old files screen in the dark theme, with size and age filters, nothing ticked, and a Send to Recycle Bin button." />
                 <figcaption>Large &amp; old, dark theme</figcaption>
               </figure>
             </div>

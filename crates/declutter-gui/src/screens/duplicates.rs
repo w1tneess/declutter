@@ -136,7 +136,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
     let show_preview = app.dup_active.as_deref().is_some_and(is_previewable_image);
     let preview_w = if show_preview && ui.available_width() > 760.0 { 250.0 } else { 0.0 };
     let list_h = (ui.available_height() - 56.0).max(120.0);
-    let list_w = (ui.available_width() - if preview_w > 0.0 { preview_w + 14.0 } else { 0.0 }).max(320.0);
+    let list_w = (ui.available_width() - 4.0 - if preview_w > 0.0 { preview_w + 14.0 } else { 0.0 }).max(320.0);
 
     let mut toggle_dup: Option<(String, usize)> = None;
     let mut toggle_redl: Option<String> = None;
@@ -146,11 +146,12 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
     let now = app.now_unix();
 
     ui.horizontal_top(|ui| {
+        ui.spacing_mut().item_spacing.x = 0.0;
         egui::Frame::new()
             .fill(p.surface)
             .stroke(Stroke::new(1.0_f32, p.border))
             .corner_radius(CornerRadius::same(10))
-            .show(ui, |ui| {
+            .show(ui, |ui| ui.vertical(|ui| {
                 ui.set_min_size(vec2(list_w, list_h));
                 ui.set_max_size(vec2(list_w, list_h));
                 if rows.is_empty() {
@@ -337,7 +338,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                             }
                         });
                 }
-            });
+            }));
 
         // Optional image preview card
         if preview_w > 0.0 {
@@ -348,31 +349,33 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                     .stroke(Stroke::new(1.0_f32, p.border))
                     .corner_radius(CornerRadius::same(10))
                     .inner_margin(Margin::same(14))
-                    .show(ui, |ui| {
+                    .show(ui, |ui| ui.vertical(|ui| {
                         ui.set_min_size(vec2(preview_w - 28.0, list_h - 28.0));
                         ui.set_max_size(vec2(preview_w - 28.0, list_h - 28.0));
-                        ui.label(egui::RichText::new("Preview").strong().color(p.text));
-                        ui.add_space(8.0);
-                        match app.thumbs.get(ui.ctx(), active_path) {
-                            ThumbState::Ready(tex) => {
-                                let avail = vec2(preview_w - 30.0, 200.0);
-                                ui.add(egui::Image::new(&tex).max_size(avail).corner_radius(CornerRadius::same(6)));
+                        egui::ScrollArea::vertical().id_salt("duplicates_preview").show(ui, |ui| {
+                            ui.label(egui::RichText::new("Preview").strong().color(p.text));
+                            ui.add_space(8.0);
+                            match app.thumbs.get(ui.ctx(), active_path) {
+                                ThumbState::Ready(tex) => {
+                                    let avail = vec2(preview_w - 30.0, 200.0);
+                                    ui.add(egui::Image::new(&tex).max_size(avail).corner_radius(CornerRadius::same(6)));
+                                }
+                                ThumbState::Loading => {
+                                    ui.label(egui::RichText::new("Loading preview…").color(p.text_subtle));
+                                }
+                                ThumbState::Failed => {
+                                    ui.label(egui::RichText::new("Preview unavailable.").color(p.text_subtle));
+                                }
                             }
-                            ThumbState::Loading => {
-                                ui.label(egui::RichText::new("Loading preview…").color(p.text_subtle));
+                            ui.add_space(8.0);
+                            ui.label(egui::RichText::new(widgets::base_name(active_path)).strong().size(12.5).color(p.text));
+                            ui.label(egui::RichText::new(widgets::parent_rel(active_path, folder.as_deref())).size(11.5).color(p.text_subtle));
+                            ui.add_space(10.0);
+                            if widgets::button(ui, p, BtnKind::Secondary, Some(Icon::Open), "Show in Explorer", true).clicked() {
+                                reveal_target = Some(active_path.clone());
                             }
-                            ThumbState::Failed => {
-                                ui.label(egui::RichText::new("Preview unavailable.").color(p.text_subtle));
-                            }
-                        }
-                        ui.add_space(8.0);
-                        ui.label(egui::RichText::new(widgets::base_name(active_path)).strong().size(12.5).color(p.text));
-                        ui.label(egui::RichText::new(widgets::parent_rel(active_path, folder.as_deref())).size(11.5).color(p.text_subtle));
-                        ui.add_space(10.0);
-                        if widgets::button(ui, p, BtnKind::Secondary, Some(Icon::Open), "Show in Explorer", true).clicked() {
-                            reveal_target = Some(active_path.clone());
-                        }
-                    });
+                        });
+                    }));
             }
         }
     });
@@ -432,7 +435,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
     let total_sel = dup_n + selected_redl.len();
 
     ui.horizontal(|ui| {
-        if widgets::button(ui, p, BtnKind::Subtle, None, "Select all copies", !shown_groups.is_empty()).clicked() {
+        if widgets::button(ui, p, BtnKind::Subtle, None, "Select copies", !shown_groups.is_empty()).clicked() {
             for (_, g) in &shown_groups {
                 for f in &g.files {
                     if !app.dup_keep.contains(&f.path) && !app.is_pinned_str(&f.path) {
@@ -441,7 +444,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                 }
             }
         }
-        if widgets::button(ui, p, BtnKind::Subtle, None, "Select none", total_sel > 0 || !app.dup_sel.is_empty() || !app.redl_sel.is_empty()).clicked() {
+        if widgets::button(ui, p, BtnKind::Subtle, None, "Clear", total_sel > 0 || !app.dup_sel.is_empty() || !app.redl_sel.is_empty()).clicked() {
             for (_, g) in &shown_groups {
                 for f in &g.files {
                     app.dup_sel.remove(&f.path);
@@ -453,7 +456,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
         }
         ui.label(
             egui::RichText::new(format!(
-                "Selected (visible): {}  ·  {}",
+                "{} selected  ·  {}",
                 widgets::plural(total_sel, "item"),
                 human_size(sel_bytes as f64)
             ))

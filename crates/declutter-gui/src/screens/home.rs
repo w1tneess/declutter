@@ -1,214 +1,349 @@
 use declutter_core::fmt::human_size;
-use eframe::egui::{self, pos2, vec2, Align2, CornerRadius, FontId, Rect, Sense, Stroke, StrokeKind, Ui};
+use eframe::egui::{self, vec2, Align2, CornerRadius, FontId, Rect, Sense, Stroke, StrokeKind, Ui};
 
 use crate::app::{DeclutterApp, Page, ScanStatus};
 use crate::icons::{self, Icon};
 use crate::widgets::{self, BtnKind};
 
-pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
+use crate::theme::semibold;
+use egui::{Color32, RichText};
+
+fn folder_art(ui: &mut Ui) {
+    let (area, _) = ui.allocate_exact_size(vec2(166.0, 100.0), Sense::hover());
+    let painter = ui.painter();
+    let at = |x, y| area.center() + vec2(x, y);
+    let block = |x, y, w, h, radius: f32, color| {
+        painter.rect_filled(Rect::from_center_size(at(x, y), vec2(w, h)), radius, color);
+    };
+    let blue = Color32::from_rgb(39, 90, 216);
+    let sky = Color32::from_rgb(124, 195, 255);
+    block(0., 40., 90., 8., 4., Color32::from_black_alpha(20));
+    block(-31., -24., 46., 23., 7., blue);
+    block(0., 5., 108., 67., 9., blue);
+    block(2., -5., 86., 60., 6., sky);
+    block(-3., -5., 76., 72., 5., Color32::WHITE);
+    for (y, w) in [(-30., 31.), (-21., 54.), (-12., 48.)] {
+        block(-30. + w / 2., y, w, 4., 2., Color32::from_rgb(182, 211, 255));
+    }
+    block(0., 17., 112., 50., 9., Color32::from_rgb(65, 144, 249));
+    block(0., -6., 100., 3., 1., sky);
+    for (i, w) in [27., 21., 14.].iter().enumerate() {
+        block(-42. + w / 2., 7. + i as f32 * 8., *w, 4., 2., Color32::WHITE);
+    }
+    for (x, y, r, color) in [(63., -28., 10., sky), (-71., 5., 7., sky), (76., -11., 5., blue)] {
+        painter.add(egui::Shape::convex_polygon(
+            vec![at(x, y - r), at(x + r * 0.23, y), at(x, y + r), at(x - r * 0.23, y)],
+            color,
+            Stroke::NONE,
+        ));
+        painter.add(egui::Shape::convex_polygon(
+            vec![at(x - r, y), at(x, y + r * 0.23), at(x + r, y), at(x, y - r * 0.23)],
+            color,
+            Stroke::NONE,
+        ));
+    }
+}
+
+fn shortcuts(app: &mut DeclutterApp, ui: &mut Ui) {
     let p = app.palette;
-    egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-        widgets::screen_header(
-            ui,
-            p,
-            "Tidy up a folder",
-            "Pick a folder, scan it, and review every tab. Nothing changes until you confirm",
-            |_ui| {},
+    ui.add_space(12.0);
+    ui.label(RichText::new("Quick access").font(semibold(17.0)));
+    ui.add_space(2.0);
+    ui.columns(3, |cols| {
+        for (col, (label, path, icon)) in cols.iter_mut().zip(
+            [
+                ("Downloads", &app.quick.downloads, Icon::Download),
+                ("Desktop", &app.quick.desktop, Icon::Desktop),
+                ("Documents", &app.quick.documents, Icon::Copy),
+            ]
+            .map(|(name, path, icon)| (name, path.clone(), icon)),
+        ) {
+            let enabled = !path.is_empty() && !app.is_working();
+            let (r, resp) = col.allocate_exact_size(
+                vec2(col.available_width(), 64.),
+                if enabled { Sense::click() } else { Sense::hover() },
+            );
+            let hot = enabled && resp.hovered();
+            let paint = col.painter();
+            paint.rect_filled(r, 10., if hot { p.surface_hover } else { p.surface });
+            paint.rect_stroke(
+                r,
+                10.,
+                Stroke::new(1.0_f32, if hot { p.accent } else { p.border }),
+                StrokeKind::Inside,
+            );
+            let center = r.left_center() + vec2(30., 0.);
+            paint.rect_filled(Rect::from_center_size(center, vec2(34., 34.)), 9., p.accent_soft);
+            icons::paint(
+                paint,
+                Rect::from_center_size(center, vec2(18., 18.)),
+                icon,
+                p.accent_text,
+            );
+            paint.text(
+                r.left_center() + vec2(58., 0.),
+                Align2::LEFT_CENTER,
+                label,
+                semibold(14.),
+                if enabled { p.text } else { p.text_subtle },
+            );
+            widgets::focus_ring(col, p, &resp);
+            if enabled
+                && resp
+                    .on_hover_text(&path)
+                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                    .clicked()
+            {
+                app.choose_folder(path, false);
+            }
+        }
+    });
+}
+
+fn option(app: &mut DeclutterApp, ui: &mut Ui) {
+    let p = app.palette;
+    ui.horizontal(|ui| {
+        let mut sim = app.settings.similar_images;
+        if widgets::toggle_switch(ui, p, &mut sim).changed() {
+            app.settings.similar_images = sim;
+            app.save_settings(ui.ctx());
+        }
+        ui.label(RichText::new("Find similar images").font(semibold(14.)));
+        ui.label(
+            RichText::new("Include bursts, edits and resized copies")
+                .size(13.)
+                .color(p.text_muted),
         );
+    });
+}
 
-        let scanning = matches!(app.status, ScanStatus::Scanning | ScanStatus::Cancelling);
-        let started = scanning
-            || matches!(app.status, ScanStatus::Done | ScanStatus::Cancelled)
-            || app.results.sort.is_some();
+pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
+    egui::ScrollArea::vertical()
+        .auto_shrink([false, false])
+        .show(ui, |ui| content(app, ui));
+}
 
-        // Hero drop zone / folder card
+fn content(app: &mut DeclutterApp, ui: &mut Ui) {
+    let p = app.palette;
+    let scanning = matches!(app.status, ScanStatus::Scanning | ScanStatus::Cancelling);
+    let started =
+        scanning || matches!(app.status, ScanStatus::Done | ScanStatus::Cancelled) || app.results.sort.is_some();
+    let title = match app.status {
+        ScanStatus::Done => "Scan results",
+        ScanStatus::Scanning => "Scanning folder",
+        ScanStatus::Cancelling => "Stopping scan",
+        ScanStatus::Cancelled => "Scan stopped",
+        _ => "Scan a folder",
+    };
+    widgets::screen_header(
+        ui,
+        p,
+        title,
+        if started {
+            "Open a category to review files before making changes."
+        } else {
+            "Find duplicates, organize loose files and see what takes up space."
+        },
+        |_| {},
+    );
+    if let Some(folder) = app.folder.clone() {
         widgets::card_frame(p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            if app.folder.is_none() {
-                ui.vertical_centered(|ui| {
-                    ui.add_space(12.0);
-                    let (ir, _) = ui.allocate_exact_size(vec2(48.0, 48.0), Sense::hover());
-                    ui.painter().rect_filled(ir, CornerRadius::same(12), p.accent_soft);
-                    icons::paint(ui.painter(), ir.shrink(12.0), Icon::Folder, p.accent_text);
-                    ui.add_space(12.0);
-                    ui.label(egui::RichText::new("Drop a folder here, or pick one below").size(18.0).strong().color(p.text));
-                    ui.add_space(4.0);
-                    ui.label(
-                        egui::RichText::new("Drag any folder from File Explorer onto this window. Removals go to the Recycle Bin")
-                            .size(13.0)
-                            .color(p.text_muted),
-                    );
-                    ui.add_space(16.0);
+            ui.horizontal(|ui| {
+                let (r, _) = ui.allocate_exact_size(vec2(28., 28.), Sense::hover());
+                icons::paint(ui.painter(), r, Icon::Folder, p.accent);
+                ui.vertical(|ui| {
+                    ui.set_max_width(ui.available_width() - 220.);
+                    ui.spacing_mut().item_spacing.y = 2.;
+                    ui.add(egui::Label::new(RichText::new(widgets::base_name(&folder)).font(semibold(17.))).truncate());
+                    ui.add(egui::Label::new(RichText::new(&folder).color(p.text_muted).size(13.)).truncate())
+                        .on_hover_text(&folder);
                 });
-            }
-
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if widgets::button(ui, p, BtnKind::Secondary, None, "Change folder", !app.is_working()).clicked() {
+                        app.pick_folder_dialog();
+                    }
+                    if widgets::button(ui, p, BtnKind::Subtle, Some(Icon::Open), "Open", true).clicked() {
+                        app.reveal(&folder);
+                    }
+                });
+            });
+            ui.separator();
             ui.horizontal_wrapped(|ui| {
-                let quick = [
-                    ("Downloads", app.quick.downloads.clone()),
-                    ("Desktop", app.quick.desktop.clone()),
-                    ("Documents", app.quick.documents.clone()),
-                ];
-                for (label, path) in quick {
-                    let resp = widgets::button(ui, p, BtnKind::Secondary, Some(Icon::Folder), label, !path.is_empty())
-                        .on_hover_text(&path);
-                    if resp.clicked() {
-                        app.choose_folder(path, false);
-                    }
+                let label = if scanning {
+                    "Scanning…"
+                } else if started {
+                    "Scan again"
+                } else {
+                    "Scan folder"
+                };
+                if widgets::button(ui, p, BtnKind::Primary, Some(Icon::Search), label, !app.is_working()).clicked() {
+                    app.start_scan(ui.ctx());
                 }
-                if widgets::button(ui, p, BtnKind::Primary, Some(Icon::Open), "Choose folder…", true).clicked() {
-                    app.pick_folder_dialog();
-                }
+                ui.add_enabled_ui(!app.is_working(), |ui| option(app, ui));
             });
-
-            if let Some(folder) = app.folder.clone() {
-                ui.add_space(12.0);
-                widgets::subtle_card_frame(p).show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.horizontal(|ui| {
-                        let (ir, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-                        icons::paint(ui.painter(), ir, Icon::Folder, p.accent);
-                        ui.label(egui::RichText::new(&folder).monospace().size(12.5).color(p.text));
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if widgets::button(ui, p, BtnKind::Subtle, Some(Icon::Open), "Open", true).clicked() {
-                                app.reveal(&folder);
-                            }
-                        });
-                    });
-                });
-            }
         });
-
-        // Scan CTA row
-        if app.folder.is_some() {
-            ui.add_space(12.0);
-            widgets::card_frame(p).show(ui, |ui| {
+    } else {
+        let pad = ((ui.available_height() - 420.) / 2.).clamp(0., 54.);
+        widgets::card_frame(p)
+            .fill(p.accent_soft)
+            .stroke(Stroke::new(1.0_f32, p.border))
+            .show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.horizontal(|ui| {
-                    let label = if scanning {
-                        "Scanning…"
-                    } else if started {
-                        "Scan again"
-                    } else {
-                        "Scan folder"
-                    };
-                    if widgets::button(ui, p, BtnKind::Primary, Some(Icon::Search), label, !app.is_working()).clicked() {
-                        app.start_scan(ui.ctx());
+                ui.vertical_centered(|ui| {
+                    ui.add_space(pad);
+                    folder_art(ui);
+                    ui.label(RichText::new("Drop a folder here").font(semibold(22.)));
+                    ui.label(RichText::new("Drag from File Explorer or browse your computer.").color(p.text_muted));
+                    ui.add_space(6.);
+                    if widgets::button(ui, p, BtnKind::Primary, Some(Icon::Folder), "Choose folder", true).clicked() {
+                        app.pick_folder_dialog();
                     }
-                    ui.add_space(16.0);
-                    let mut sim = app.settings.similar_images;
-                    if widgets::toggle_switch(ui, p, &mut sim).changed() {
-                        app.settings.similar_images = sim;
-                        app.save_settings(ui.ctx());
-                    }
-                    ui.vertical(|ui| {
-                        ui.spacing_mut().item_spacing.y = 2.0;
-                        ui.label(egui::RichText::new("Also find similar pictures").size(13.5).color(p.text));
-                        ui.label(egui::RichText::new("Detects bursts, edits and resized copies, cached locally").size(12.0).color(p.text_subtle));
-                    });
+                    ui.add_space(pad);
                 });
             });
-        }
-
-        // Error banner
-        if app.status == ScanStatus::Error {
-            ui.add_space(12.0);
-            egui::Frame::new()
-                .fill(p.danger_soft)
-                .stroke(Stroke::new(1.0_f32, p.danger))
-                .corner_radius(CornerRadius::same(8))
-                .inner_margin(egui::Margin::same(14))
-                .show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        let (ir, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
-                        icons::paint(ui.painter(), ir, Icon::Warning, p.danger_text);
-                        ui.label(egui::RichText::new(&app.message).color(p.text));
-                    });
+    }
+    if !started {
+        shortcuts(app, ui);
+        ui.add_space(18.);
+        ui.horizontal(|ui| {
+            let (r, _) = ui.allocate_exact_size(vec2(17., 17.), Sense::hover());
+            icons::paint(ui.painter(), r, Icon::Shield, p.success);
+            ui.label(
+                RichText::new("Scans run locally. Nothing moves or goes to the Recycle Bin until you confirm.")
+                    .color(p.text_muted)
+                    .size(13.),
+            );
+        });
+    }
+    // Error banner
+    if app.status == ScanStatus::Error {
+        ui.add_space(12.0);
+        egui::Frame::new()
+            .fill(p.danger_soft)
+            .stroke(Stroke::new(1.0_f32, p.danger))
+            .corner_radius(CornerRadius::same(8))
+            .inner_margin(egui::Margin::same(14))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    let (ir, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
+                    icons::paint(ui.painter(), ir, Icon::Warning, p.danger_text);
+                    ui.label(egui::RichText::new(&app.message).color(p.text));
                 });
-        }
+            });
+    }
 
-        // Summary cards grid
-        if started {
-            ui.add_space(16.0);
-            let c = app.counts();
-            let mut cards: Vec<(Page, Icon, &str, Option<usize>, String)> = vec![
-                (Page::Sort, Icon::Sort, "Files to sort", c.sort, "Loose top-level files".into()),
-                (
-                    Page::Duplicates,
-                    Icon::Copy,
-                    "Duplicates",
-                    c.duplicates,
-                    c.reclaim.map_or_else(|| "Exact copies and re-downloads".into(), |b| format!("{} reclaimable", human_size(b as f64))),
+    // Scan categories
+    if started {
+        ui.add_space(16.0);
+        let c = app.counts();
+        let mut cards: Vec<(Page, Icon, &str, Option<usize>, String)> = vec![
+            (
+                Page::Sort,
+                Icon::Sort,
+                "Files to sort",
+                c.sort,
+                "Loose top-level files".into(),
+            ),
+            (
+                Page::Duplicates,
+                Icon::Copy,
+                "Duplicates",
+                c.duplicates,
+                c.reclaim.map_or_else(
+                    || "Exact copies and re-downloads".into(),
+                    |b| format!("{} reclaimable", human_size(b as f64)),
                 ),
-            ];
-            if app.settings.similar_images || app.results.similar.is_some() {
-                cards.push((Page::Similar, Icon::Image, "Similar pictures", c.similar, "Side-by-side preview".into()));
-            }
-            cards.push((Page::LargeOld, Icon::Storage, "Large, old and leftovers", c.large_old, "Includes space breakdown".into()));
-            cards.push((Page::Empty, Icon::Folder, "Empty folders", c.empty, "Deepest-first cleanup".into()));
-
-            let cols = if ui.available_width() > 780.0 { 3 } else { 2 };
-            let gap = 16.0;
-            let card_w = (ui.available_width() - gap * (cols as f32 - 1.0)) / cols as f32;
-            for chunk in cards.chunks(cols) {
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = gap;
-                    for &(page, icon, title, num, ref hint) in chunk {
-                        let (rect, resp) = ui.allocate_exact_size(vec2(card_w, 128.0), Sense::click());
-                        if resp.hovered() {
-                            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                        }
-                        let painter = ui.painter();
-                        let bg = if resp.hovered() { p.surface_hover } else { p.surface };
-                        let brd = if resp.hovered() { p.accent } else { p.border };
-                        if !p.dark {
-                            painter.add(p.card_shadow.as_shape(rect, CornerRadius::same(12)));
-                        }
-                        painter.rect_filled(rect, CornerRadius::same(12), bg);
-                        painter.rect_stroke(rect, CornerRadius::same(12), Stroke::new(1.0_f32, brd), StrokeKind::Inside);
-
-                        let ic_bg = Rect::from_min_size(rect.min + vec2(16.0, 16.0), vec2(32.0, 32.0));
-                        painter.rect_filled(ic_bg, CornerRadius::same(8), p.surface_alt);
-                        painter.rect_stroke(ic_bg, CornerRadius::same(8), Stroke::new(1.0_f32, p.border), StrokeKind::Inside);
-                        icons::paint(painter, ic_bg.shrink(8.0), icon, p.accent_text);
-
-                        let num_txt = match num {
-                            Some(n) => widgets::format_num(n as u64),
-                            None => "…".into(),
-                        };
-                        painter.text(
-                            pos2(rect.left() + 16.0, rect.top() + 72.0),
-                            Align2::LEFT_CENTER,
-                            num_txt,
-                            FontId::monospace(24.0),
-                            p.text,
-                        );
-                        painter.text(
-                            pos2(rect.left() + 16.0, rect.top() + 96.0),
-                            Align2::LEFT_CENTER,
-                            title,
-                            FontId::proportional(13.5),
-                            p.text,
-                        );
-                        painter.text(
-                            pos2(rect.left() + 16.0, rect.top() + 112.0),
-                            Align2::LEFT_CENTER,
-                            hint,
-                            FontId::proportional(11.5),
-                            p.text_subtle,
-                        );
-                        if resp.clicked() {
-                            app.page = page;
-                        }
-                    }
-                });
-                ui.add_space(gap);
-            }
+            ),
+        ];
+        if app.settings.similar_images || app.results.similar.is_some() {
+            cards.push((
+                Page::Similar,
+                Icon::Image,
+                "Similar pictures",
+                c.similar,
+                "Side-by-side preview".into(),
+            ));
         }
+        cards.push((
+            Page::LargeOld,
+            Icon::Storage,
+            "Large & old",
+            c.large_old,
+            "Includes likely leftovers".into(),
+        ));
+        cards.push((
+            Page::Empty,
+            Icon::Folder,
+            "Empty folders",
+            c.empty,
+            "Deepest-first cleanup".into(),
+        ));
 
-        // Skipped folders note
-        if let Some(skipped) = app.results.skipped.clone() {
-            if !skipped.is_empty() {
-                ui.horizontal(|ui| {
+        ui.add_space(8.);
+        widgets::card_frame(p)
+            .inner_margin(egui::Margin::symmetric(12, 4))
+            .show(ui, |ui| {
+                ui.spacing_mut().item_spacing.y = 0.;
+                for (i, (page, icon, title, num, hint)) in cards.into_iter().enumerate() {
+                    let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 68.), Sense::click());
+                    let paint = ui.painter();
+                    if i > 0 {
+                        paint.hline(r.x_range(), r.top(), Stroke::new(1.0_f32, p.border));
+                    }
+                    if resp.hovered() {
+                        paint.rect_filled(r.shrink(2.), 8., p.surface_hover);
+                    }
+                    widgets::focus_ring(ui, p, &resp);
+                    let center = r.left_center() + vec2(27., 0.);
+                    paint.rect_filled(Rect::from_center_size(center, vec2(36., 36.)), 9., p.accent_soft);
+                    icons::paint(
+                        paint,
+                        Rect::from_center_size(center, vec2(18., 18.)),
+                        icon,
+                        p.accent_text,
+                    );
+                    paint.text(
+                        r.left_center() + vec2(60., -10.),
+                        Align2::LEFT_CENTER,
+                        title,
+                        semibold(15.),
+                        p.text,
+                    );
+                    paint.text(
+                        r.left_center() + vec2(60., 11.),
+                        Align2::LEFT_CENTER,
+                        hint,
+                        FontId::proportional(13.),
+                        p.text_muted,
+                    );
+                    let count = num.map_or_else(
+                        || if scanning { "…" } else { "—" }.to_string(),
+                        |n| widgets::format_num(n as u64),
+                    );
+                    paint.text(
+                        r.right_center() - vec2(44., 0.),
+                        Align2::RIGHT_CENTER,
+                        count,
+                        semibold(20.),
+                        p.text,
+                    );
+                    let tip = r.right_center() - vec2(14., 0.);
+                    paint.line(
+                        vec![tip - vec2(5., 5.), tip, tip + vec2(-5., 5.)],
+                        Stroke::new(1.6_f32, p.text_subtle),
+                    );
+                    if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                        app.page = page;
+                    }
+                }
+            });
+    }
+
+    // Skipped folders note
+    if let Some(skipped) = app.results.skipped.clone() {
+        if !skipped.is_empty() {
+            ui.horizontal(|ui| {
                     let (ir, _) = ui.allocate_exact_size(vec2(15.0, 15.0), Sense::hover());
                     icons::paint(ui.painter(), ir, Icon::Shield, p.text_subtle);
                     ui.label(
@@ -234,23 +369,6 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                         );
                     }
                 });
-            }
         }
-
-        // Quiet safety + keyboard summary strip on Home
-        ui.add_space(20.0);
-        ui.separator();
-        ui.add_space(10.0);
-        ui.horizontal_wrapped(|ui| {
-            ui.label(
-                egui::RichText::new("Preview before every change  ·  Recycle Bin on local fixed drives  ·  Undo last sort  ·  Offline and local")
-                    .size(12.0)
-                    .color(p.text_subtle),
-            );
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.label(egui::RichText::new("Jump tabs").size(11.5).color(p.text_subtle));
-                widgets::keycap(ui, p, "Ctrl+1–7");
-            });
-        });
-    });
+    }
 }

@@ -137,10 +137,10 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                 );
                 ui.add_space(10.0);
                 let cols = if ui.available_width() > 740.0 { 2 } else { 1 };
-                let col_w = (ui.available_width() - if cols == 2 { 16.0 } else { 0.0 }) / cols as f32;
+
                 let show_bars = |ui: &mut Ui, title: &str, entries: &[SizeEntry], is_folder: bool| {
                     widgets::card_frame(p).show(ui, |ui| {
-                        ui.set_width((col_w - 36.0).max(200.0));
+                        ui.set_width(ui.available_width());
                         ui.label(egui::RichText::new(title).size(15.0).strong().color(p.text));
                         ui.add_space(10.0);
                         let max_b = entries.iter().map(|e| e.bytes).max().unwrap_or(1).max(1) as f32;
@@ -172,10 +172,9 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                     });
                 };
                 if cols == 2 {
-                    ui.horizontal_top(|ui| {
-                        show_bars(ui, "Biggest folders", &breakdown.folders, true);
-                        ui.add_space(16.0);
-                        show_bars(ui, "By file type", &breakdown.types, false);
+                    ui.columns(2, |columns| {
+                        show_bars(&mut columns[0], "Biggest folders", &breakdown.folders, true);
+                        show_bars(&mut columns[1], "By file type", &breakdown.types, false);
                     });
                 } else {
                     show_bars(ui, "Biggest folders", &breakdown.folders, true);

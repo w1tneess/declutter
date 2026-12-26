@@ -219,7 +219,7 @@ impl DeclutterApp {
             folder: None,
             status: ScanStatus::Idle,
             progress: None,
-            message: "Choose a folder on Home to begin".into(),
+            message: "Ready".into(),
             results: Results::default(),
             scan_id: None,
             scan_rx: None,
@@ -337,7 +337,7 @@ impl DeclutterApp {
         self.clear_selections();
         self.status = ScanStatus::Idle;
         self.progress = None;
-        self.message = "Folder chosen. Press Scan to analyze".into();
+        self.message = "Ready to scan".into();
         // Always record last_folder so the weekly reminder works even if reopen-on-start is off.
         if let Ok(saved) = self.backend.record_last_folder(&path) {
             self.settings = saved;
@@ -591,7 +591,7 @@ impl DeclutterApp {
                             "Cancelled. Nothing was changed.".into()
                         } else {
                             let secs = took_ms as f64 / 1000.0;
-                            format!("Scan finished in {secs:.1}s. Review the cards on Home.")
+                            format!("Scan finished in {secs:.1}s. Review results on Home.")
                         };
                         scan_done = true;
                     }
@@ -885,7 +885,8 @@ impl eframe::App for DeclutterApp {
 
         // Sidebar navigation rail
         egui::SidePanel::left("sidebar")
-            .exact_width(240.0)
+            .exact_width(224.0)
+            .show_separator_line(false)
             .resizable(false)
             .frame(
                 egui::Frame::new()
@@ -903,7 +904,7 @@ impl eframe::App for DeclutterApp {
                     ui.add_space(6.0);
                     ui.vertical(|ui| {
                         ui.spacing_mut().item_spacing.y = 0.0;
-                        ui.label(egui::RichText::new("Declutter").size(16.0).strong().color(p.text));
+                        ui.label(egui::RichText::new("Declutter").font(theme::semibold(19.0)).color(p.text));
                         ui.label(egui::RichText::new(format!("v{}", self.version)).monospace().size(11.0).color(p.text_subtle));
                     });
                 });
@@ -919,6 +920,11 @@ impl eframe::App for DeclutterApp {
                     (Page::Empty, Icon::Folder, "Empty folders", c.empty, "Ctrl+6"),
                 ];
                 for (page, icon, label, count, hint) in items {
+                    if page == Page::Sort {
+                        ui.add_space(10.0);
+                        ui.separator();
+                        ui.add_space(10.0);
+                    }
                     if widgets::nav_item(ui, p, icon, label, count, self.page == page)
                         .on_hover_text(hint)
                         .clicked()
@@ -979,7 +985,15 @@ impl eframe::App for DeclutterApp {
                     };
                     let (dr, _) = ui.allocate_exact_size(egui::vec2(8.0, 8.0), egui::Sense::hover());
                     ui.painter().circle_filled(dr.center(), 4.0, dot_c);
-                    ui.label(egui::RichText::new(&self.message).size(12.5).color(p.text_muted));
+                    let reserve = if self.is_working() { 360.0 } else { 290.0 };
+                    ui.allocate_ui_with_layout(
+                        egui::vec2(ui.available_width() - reserve, 20.0),
+                        egui::Layout::left_to_right(egui::Align::Center),
+                        |ui| {
+                            let text = egui::RichText::new(&self.message).size(12.5).color(p.text_muted);
+                            ui.add(egui::Label::new(text).truncate()).on_hover_text(&self.message);
+                        },
+                    );
 
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let scanning = matches!(self.status, ScanStatus::Scanning | ScanStatus::Cancelling);
@@ -994,6 +1008,9 @@ impl eframe::App for DeclutterApp {
                             if let Some(eta) = self.progress.as_ref().and_then(|pr| pr.eta_secs) {
                                 ui.label(egui::RichText::new(widgets::eta_text(eta)).size(12.0).color(p.text_subtle));
                             }
+                        } else if matches!(self.page, Page::Home | Page::Settings) {
+                            widgets::keycap(ui, p, "Ctrl+1–7");
+                            ui.label(egui::RichText::new("Switch tabs").size(12.0).color(p.text_muted));
                         } else if !self.busy {
                             widgets::keycap(ui, p, "Esc");
                             ui.label(egui::RichText::new("Close").size(11.5).color(p.text_subtle));

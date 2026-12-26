@@ -106,7 +106,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
     }
 
     let preview_w = (ui.available_width() * 0.36).clamp(240.0, 380.0);
-    let list_w = (ui.available_width() - preview_w - 14.0).max(300.0);
+    let list_w = (ui.available_width() - 4.0 - preview_w - 14.0).max(300.0);
     let body_h = (ui.available_height() - 56.0).max(160.0);
 
     let mut toggle_item: Option<(usize, String)> = None;
@@ -114,12 +114,13 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
     let mut reveal_target: Option<String> = None;
 
     ui.horizontal_top(|ui| {
+        ui.spacing_mut().item_spacing.x = 0.0;
         // Virtualized list
         egui::Frame::new()
             .fill(p.surface)
             .stroke(Stroke::new(1.0_f32, p.border))
             .corner_radius(CornerRadius::same(10))
-            .show(ui, |ui| {
+            .show(ui, |ui| ui.vertical(|ui| {
                 ui.set_min_size(vec2(list_w, body_h));
                 ui.set_max_size(vec2(list_w, body_h));
                 egui::ScrollArea::vertical()
@@ -206,7 +207,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                             }
                         }
                     });
-            });
+            }));
 
         // REAL side-by-side image preview pane!
         ui.add_space(14.0);
@@ -215,51 +216,53 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
             .stroke(Stroke::new(1.0_f32, p.border))
             .corner_radius(CornerRadius::same(10))
             .inner_margin(Margin::same(14))
-            .show(ui, |ui| {
+            .show(ui, |ui| ui.vertical(|ui| {
                 ui.set_min_size(vec2(preview_w - 28.0, body_h - 28.0));
                 ui.set_max_size(vec2(preview_w - 28.0, body_h - 28.0));
-                ui.label(egui::RichText::new("Side-by-side preview").size(14.5).strong().color(p.text));
-                ui.add_space(8.0);
-                let active_group = app
-                    .sim_active_group
-                    .and_then(|i| app.results.similar.as_ref().and_then(|gs| gs.get(i).cloned()));
-                if let Some(group) = active_group {
-                    let reference = group.files.first();
-                    let candidate = app
-                        .sim_active_file
-                        .as_deref()
-                        .and_then(|fp| group.files.iter().find(|f| f.path == fp))
-                        .or_else(|| group.files.get(1));
-                    let thumb_h = ((body_h - 190.0) * 0.5).clamp(110.0, 220.0);
-                    let thumb_w = preview_w - 32.0;
+                egui::ScrollArea::vertical().id_salt("similar_preview").show(ui, |ui| {
+                    ui.label(egui::RichText::new("Side-by-side preview").size(14.5).strong().color(p.text));
+                    ui.add_space(8.0);
+                    let active_group = app
+                        .sim_active_group
+                        .and_then(|i| app.results.similar.as_ref().and_then(|gs| gs.get(i).cloned()));
+                    if let Some(group) = active_group {
+                        let reference = group.files.first();
+                        let candidate = app
+                            .sim_active_file
+                            .as_deref()
+                            .and_then(|fp| group.files.iter().find(|f| f.path == fp))
+                            .or_else(|| group.files.get(1));
+                        let thumb_h = ((body_h - 190.0) * 0.5).clamp(110.0, 220.0);
+                        let thumb_w = preview_w - 32.0;
 
-                    for (role, f_opt) in [("Reference (largest)", reference), ("Selected picture", candidate)] {
-                        if let Some(f) = f_opt {
-                            ui.label(egui::RichText::new(role).size(11.5).strong().color(p.text_subtle));
-                            match app.thumbs.get(ui.ctx(), &f.path) {
-                                ThumbState::Ready(tex) => {
-                                    ui.add(egui::Image::new(&tex).max_size(vec2(thumb_w, thumb_h)).corner_radius(CornerRadius::same(6)));
+                        for (role, f_opt) in [("Reference (largest)", reference), ("Selected picture", candidate)] {
+                            if let Some(f) = f_opt {
+                                ui.label(egui::RichText::new(role).size(11.5).strong().color(p.text_subtle));
+                                match app.thumbs.get(ui.ctx(), &f.path) {
+                                    ThumbState::Ready(tex) => {
+                                        ui.add(egui::Image::new(&tex).max_size(vec2(thumb_w, thumb_h)).corner_radius(CornerRadius::same(6)));
+                                    }
+                                    ThumbState::Loading => {
+                                        ui.label(egui::RichText::new("Decoding image…").size(12.0).color(p.text_subtle));
+                                    }
+                                    ThumbState::Failed => {
+                                        ui.label(egui::RichText::new("Preview unavailable.").size(12.0).color(p.text_subtle));
+                                    }
                                 }
-                                ThumbState::Loading => {
-                                    ui.label(egui::RichText::new("Decoding image…").size(12.0).color(p.text_subtle));
+                                ui.horizontal(|ui| {
+                                    ui.label(egui::RichText::new(format!("{} ({}×{}, {})", widgets::base_name(&f.path), f.width, f.height, human_size(f.size as f64))).size(11.5).color(p.text_muted));
+                                });
+                                if widgets::button(ui, p, BtnKind::Subtle, Some(Icon::Open), "Show in Explorer", true).clicked() {
+                                    reveal_target = Some(f.path.clone());
                                 }
-                                ThumbState::Failed => {
-                                    ui.label(egui::RichText::new("Preview unavailable.").size(12.0).color(p.text_subtle));
-                                }
+                                ui.add_space(6.0);
                             }
-                            ui.horizontal(|ui| {
-                                ui.label(egui::RichText::new(format!("{} ({}×{}, {})", widgets::base_name(&f.path), f.width, f.height, human_size(f.size as f64))).size(11.5).color(p.text_muted));
-                            });
-                            if widgets::button(ui, p, BtnKind::Subtle, Some(Icon::Open), "Show in Explorer", true).clicked() {
-                                reveal_target = Some(f.path.clone());
-                            }
-                            ui.add_space(6.0);
                         }
+                    } else {
+                        ui.label(egui::RichText::new("Click any picture to compare it with the largest image in its group.").color(p.text_muted));
                     }
-                } else {
-                    ui.label(egui::RichText::new("Click any picture to compare it with the largest image in its group.").color(p.text_muted));
-                }
-            });
+                });
+            }));
     });
 
     // Enforce keep-one rule on toggle!
@@ -318,7 +321,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
                 }
             }
         }
-        if widgets::button(ui, p, BtnKind::Subtle, None, "Select none", !app.sim_sel.is_empty()).clicked() {
+        if widgets::button(ui, p, BtnKind::Subtle, None, "Clear", !app.sim_sel.is_empty()).clicked() {
             for (_, g) in &shown_groups {
                 for f in &g.files {
                     app.sim_sel.remove(&f.path);
@@ -327,7 +330,7 @@ pub fn show(app: &mut DeclutterApp, ui: &mut Ui) {
         }
         ui.label(
             egui::RichText::new(format!(
-                "Selected (visible): {}  ·  {}",
+                "{} selected  ·  {}",
                 widgets::plural(sel_count, "picture"),
                 human_size(sel_bytes as f64)
             ))

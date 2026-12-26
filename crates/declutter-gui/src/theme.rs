@@ -44,22 +44,22 @@ impl Palette {
     pub fn light() -> Self {
         Self {
             dark: false,
-            bg: Color32::from_rgb(244, 246, 249),          // #f4f6f9
-            sidebar: Color32::from_rgb(236, 240, 245),     // #ecf0f5
-            surface: Color32::WHITE,                       // #ffffff
-            surface_alt: Color32::from_rgb(237, 241, 246), // #edf1f6
-            surface_hover: Color32::from_rgb(230, 236, 243),
-            surface_pressed: Color32::from_rgb(220, 227, 237),
-            selected: Color32::from_rgb(228, 240, 252),    // #e4f0fc
-            border: Color32::from_rgb(221, 226, 234),      // #dde2ea
-            border_strong: Color32::from_rgb(138, 148, 166), // #8a94a6 (3.06:1 on #fff)
-            text: Color32::from_rgb(18, 23, 32),           // #121720 (17.96:1 on #fff)
-            text_muted: Color32::from_rgb(76, 86, 104),    // #4c5668 (7.40:1 on #fff)
-            text_subtle: Color32::from_rgb(95, 106, 125),  // #5f6a7d (5.05:1 on #f4f6f9)
-            accent: Color32::from_rgb(0, 99, 177),         // #0063b1 (6.14:1 w/ #fff)
-            accent_hover: Color32::from_rgb(0, 78, 140),   // #004e8c
-            accent_soft: Color32::from_rgb(228, 240, 252), // #e4f0fc
-            accent_text: Color32::from_rgb(0, 86, 154),    // #00569a (6.93:1 on #f4f6f9)
+            bg: Color32::from_rgb(246, 248, 252),
+            sidebar: Color32::from_rgb(255, 255, 255),
+            surface: Color32::from_rgb(255, 255, 255),
+            surface_alt: Color32::from_rgb(239, 243, 250),
+            surface_hover: Color32::from_rgb(232, 238, 248),
+            surface_pressed: Color32::from_rgb(220, 230, 247),
+            selected: Color32::from_rgb(228, 238, 255),
+            border: Color32::from_rgb(220, 227, 239),
+            border_strong: Color32::from_rgb(135, 149, 171),
+            text: Color32::from_rgb(22, 32, 56),
+            text_muted: Color32::from_rgb(69, 85, 116),
+            text_subtle: Color32::from_rgb(89, 105, 131),
+            accent: Color32::from_rgb(32, 91, 227),
+            accent_hover: Color32::from_rgb(21, 73, 198),
+            accent_soft: Color32::from_rgb(230, 239, 255),
+            accent_text: Color32::from_rgb(21, 79, 198),
             on_accent: Color32::WHITE,
             danger: Color32::from_rgb(196, 43, 28),        // #c42b1c (5.66:1 w/ #fff)
             danger_hover: Color32::from_rgb(164, 34, 22),
@@ -89,22 +89,22 @@ impl Palette {
     pub fn dark() -> Self {
         Self {
             dark: true,
-            bg: Color32::from_rgb(11, 14, 20),             // #0b0e14
-            sidebar: Color32::from_rgb(16, 20, 28),        // #10141c
-            surface: Color32::from_rgb(20, 25, 34),        // #141922
-            surface_alt: Color32::from_rgb(27, 34, 48),    // #1b2230
-            surface_hover: Color32::from_rgb(33, 41, 56),
-            surface_pressed: Color32::from_rgb(40, 49, 67),
-            selected: Color32::from_rgb(19, 40, 64),       // #132840
-            border: Color32::from_rgb(39, 48, 65),         // #273041
-            border_strong: Color32::from_rgb(93, 105, 126), // #5d697e (3.18:1 on #141922)
-            text: Color32::from_rgb(238, 241, 246),        // #eef1f6 (17.06:1 on #0b0e14)
-            text_muted: Color32::from_rgb(165, 175, 191),  // #a5afbf (8.72:1 on #0b0e14)
-            text_subtle: Color32::from_rgb(133, 145, 165), // #8591a5 (5.53:1 on #141922)
-            accent: Color32::from_rgb(88, 168, 255),       // #58a8ff (7.59:1 w/ #061220)
-            accent_hover: Color32::from_rgb(116, 184, 255), // #74b8ff
-            accent_soft: Color32::from_rgb(19, 40, 64),    // #132840
-            accent_text: Color32::from_rgb(126, 192, 255), // #7ec0ff (10.00:1 on #0b0e14)
+            bg: Color32::from_rgb(16, 22, 32),
+            sidebar: Color32::from_rgb(21, 29, 42),
+            surface: Color32::from_rgb(25, 35, 50),
+            surface_alt: Color32::from_rgb(32, 45, 64),
+            surface_hover: Color32::from_rgb(37, 53, 75),
+            surface_pressed: Color32::from_rgb(44, 64, 92),
+            selected: Color32::from_rgb(32, 61, 101),
+            border: Color32::from_rgb(44, 57, 77),
+            border_strong: Color32::from_rgb(100, 118, 146),
+            text: Color32::from_rgb(241, 245, 255),
+            text_muted: Color32::from_rgb(185, 199, 222),
+            text_subtle: Color32::from_rgb(155, 174, 201),
+            accent: Color32::from_rgb(137, 183, 255),
+            accent_hover: Color32::from_rgb(162, 202, 255),
+            accent_soft: Color32::from_rgb(32, 56, 87),
+            accent_text: Color32::from_rgb(156, 198, 255),
             on_accent: Color32::from_rgb(6, 18, 32),       // #061220
             danger: Color32::from_rgb(240, 113, 120),      // #f07178 (6.60:1 w/ #1f0b0d)
             danger_hover: Color32::from_rgb(245, 136, 142),
@@ -163,10 +163,12 @@ pub fn install_fonts(ctx: &egui::Context) {
         fonts
             .font_data
             .insert("segoe_sb".to_owned(), Arc::new(FontData::from_owned(bytes)));
-        fonts
-            .families
-            .insert(FontFamily::Name("semibold".into()), vec!["segoe_sb".to_owned(), "segoe_ui".to_owned()]);
     }
+    let mut heading = fonts.families[&FontFamily::Proportional].clone();
+    if fonts.font_data.contains_key("segoe_sb") {
+        heading.insert(0, "segoe_sb".to_owned());
+    }
+    fonts.families.insert(FontFamily::Name("semibold".into()), heading);
     if let Ok(bytes) = std::fs::read(r"C:\Windows\Fonts\consola.ttf") {
         fonts
             .font_data
@@ -245,4 +247,8 @@ pub fn apply_palette(ctx: &egui::Context, p: Palette) {
     style.text_styles.insert(TextStyle::Monospace, FontId::monospace(12.0));
 
     ctx.set_style(style);
+}
+
+pub fn semibold(size: f32) -> FontId {
+    FontId::new(size, FontFamily::Name("semibold".into()))
 }

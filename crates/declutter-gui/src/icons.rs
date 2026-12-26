@@ -19,6 +19,8 @@ pub enum Icon {
     Trash,
     Undo,
     Export,
+    Download,
+    Desktop,
     Refresh,
     Warning,
     Open,
@@ -202,7 +204,13 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
                 stroke,
             ));
         }
-        Icon::Export => {
+        Icon::Desktop => {
+            let monitor = Rect::from_center_size(c - vec2(0.0, s * 0.1), vec2(s * 0.8, s * 0.54));
+            painter.rect_stroke(monitor, 2.0, stroke, StrokeKind::Middle);
+            painter.line_segment([monitor.center_bottom(), c + vec2(0.0, s * 0.35)], stroke);
+            painter.hline(c.x - s * 0.2..=c.x + s * 0.2, c.y + s * 0.35, stroke);
+        }
+        Icon::Export | Icon::Download => {
             let box_pts = vec![
                 pos2(c.x - s * 0.28, c.y + s * 0.02),
                 pos2(c.x - s * 0.28, c.y + s * 0.28),
@@ -210,9 +218,10 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
                 pos2(c.x + s * 0.28, c.y + s * 0.02),
             ];
             painter.add(eframe::egui::Shape::line(box_pts, stroke));
+            let (tip, wing) = if icon == Icon::Download { (0.10, -0.04) } else { (-0.28, -0.14) };
             painter.line_segment([pos2(c.x, c.y + s * 0.10), pos2(c.x, c.y - s * 0.28)], stroke);
             painter.add(eframe::egui::Shape::line(
-                vec![pos2(c.x - s * 0.15, c.y - s * 0.14), pos2(c.x, c.y - s * 0.28), pos2(c.x + s * 0.15, c.y - s * 0.14)],
+                vec![pos2(c.x - s * 0.15, c.y + s * wing), pos2(c.x, c.y + s * tip), pos2(c.x + s * 0.15, c.y + s * wing)],
                 stroke,
             ));
         }

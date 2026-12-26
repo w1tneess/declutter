@@ -3,7 +3,7 @@
 use eframe::egui::{self, pos2, vec2, Align2, Color32, CornerRadius, FontId, Margin, Rect, Response, Sense, Stroke, StrokeKind, Ui};
 
 use crate::icons::{self, Icon};
-use crate::theme::Palette;
+use crate::theme::{semibold, Palette};
 
 pub fn card_frame(p: Palette) -> egui::Frame {
     egui::Frame::new()
@@ -25,14 +25,14 @@ pub fn subtle_card_frame(p: Palette) -> egui::Frame {
 pub fn screen_header(ui: &mut Ui, p: Palette, title: &str, subtitle: &str, right: impl FnOnce(&mut Ui)) {
     ui.horizontal(|ui| {
         ui.vertical(|ui| {
+            ui.set_max_width((ui.available_width() - 140.0).max(240.0));
             ui.spacing_mut().item_spacing.y = 4.0;
             ui.label(
                 egui::RichText::new(title)
-                    .size(24.0)
-                    .strong()
+                    .font(semibold(27.0))
                     .color(p.text),
             );
-            ui.label(egui::RichText::new(subtitle).size(13.0).color(p.text_muted));
+            ui.label(egui::RichText::new(subtitle).size(14.0).color(p.text_muted));
         });
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), right);
     });
@@ -51,7 +51,7 @@ pub fn button(ui: &mut Ui, p: Palette, kind: BtnKind, icon: Option<Icon>, text: 
     let icon_w = if icon.is_some() { 20.0 } else { 0.0 };
     let pad_l = if icon.is_some() { 10.0 } else { 14.0 };
     let pad_r = 14.0;
-    let font = FontId::proportional(13.5);
+    let font = semibold(13.5);
     let galley = ui.painter().layout_no_wrap(text.to_owned(), font.clone(), p.text);
     let size = vec2(galley.size().x + icon_w + pad_l + pad_r, 36.0);
     let (rect, resp) = ui.allocate_exact_size(size, if enabled { Sense::click() } else { Sense::hover() });
@@ -94,6 +94,7 @@ pub fn button(ui: &mut Ui, p: Palette, kind: BtnKind, icon: Option<Icon>, text: 
         x += icon_w;
     }
     painter.text(pos2(x, draw_rect.center().y), Align2::LEFT_CENTER, text, font, fg);
+    focus_ring(ui, p, &resp);
     resp
 }
 
@@ -125,23 +126,18 @@ pub fn nav_item(
     active: bool,
 ) -> Response {
     let w = ui.available_width();
-    let (rect, resp) = ui.allocate_exact_size(vec2(w, 36.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(w, 42.0), Sense::click());
     if resp.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
     let painter = ui.painter();
     if active {
-        painter.rect_filled(rect, CornerRadius::same(8), p.surface_hover);
-        let pill = Rect::from_min_max(
-            pos2(rect.left() + 4.0, rect.top() + 8.0),
-            pos2(rect.left() + 7.0, rect.bottom() - 8.0),
-        );
-        painter.rect_filled(pill, CornerRadius::same(2), p.accent);
+        painter.rect_filled(rect, CornerRadius::same(9), p.selected);
     } else if resp.hovered() {
         painter.rect_filled(rect, CornerRadius::same(8), p.surface_hover.gamma_multiply(0.65));
     }
 
-    let fg = if active { p.text } else { p.text_muted };
+    let fg = if active { p.accent_text } else { p.text_muted };
     let ic_fg = if active { p.accent } else { p.text_subtle };
     let ic_rect = Rect::from_center_size(pos2(rect.left() + 24.0, rect.center().y), vec2(16.0, 16.0));
     icons::paint(painter, ic_rect, icon, ic_fg);
@@ -149,7 +145,7 @@ pub fn nav_item(
         pos2(rect.left() + 40.0, rect.center().y),
         Align2::LEFT_CENTER,
         label,
-        FontId::proportional(13.5),
+        if active { semibold(14.0) } else { FontId::proportional(14.0) },
         fg,
     );
     if let Some(n) = count {
@@ -162,7 +158,7 @@ pub fn nav_item(
             painter.rect_filled(
                 badge_r,
                 CornerRadius::same(4),
-                if active { p.accent_soft } else { Color32::TRANSPARENT },
+                if active { p.surface } else { Color32::TRANSPARENT },
             );
             painter.text(
                 badge_r.center(),
@@ -173,6 +169,7 @@ pub fn nav_item(
             );
         }
     }
+    focus_ring(ui, p, &resp);
     resp
 }
 
@@ -202,12 +199,13 @@ pub fn progress_bar(ui: &mut Ui, p: Palette, fraction: Option<f32>, width: f32) 
 }
 
 pub fn toggle_switch(ui: &mut Ui, p: Palette, on: &mut bool) -> Response {
-    let (rect, resp) = ui.allocate_exact_size(vec2(42.0, 22.0), Sense::click());
+    let (rect, mut resp) = ui.allocate_exact_size(vec2(42.0, 22.0), Sense::click());
     if resp.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
     if resp.clicked() {
         *on = !*on;
+        resp.mark_changed();
     }
     let anim = ui.ctx().animate_bool_responsive(resp.id, *on);
     let bg = if *on { p.accent } else { p.surface_alt };
@@ -218,6 +216,7 @@ pub fn toggle_switch(ui: &mut Ui, p: Palette, on: &mut bool) -> Response {
     let knob_x = egui::lerp((rect.left() + 11.0)..=(rect.right() - 11.0), anim);
     let knob_c = if *on { p.on_accent } else { p.text_muted };
     painter.circle_filled(pos2(knob_x, rect.center().y), 7.0, knob_c);
+    focus_ring(ui, p, &resp);
     resp
 }
 
@@ -242,7 +241,7 @@ pub fn empty_state(ui: &mut Ui, p: Palette, icon: Icon, title: &str, body: &str,
         ui.painter().rect_stroke(rect, CornerRadius::same(12), Stroke::new(1.0_f32, p.border), StrokeKind::Inside);
         icons::paint(ui.painter(), rect.shrink(12.0), icon, p.text_muted);
         ui.add_space(12.0);
-        ui.label(egui::RichText::new(title).size(17.0).strong().color(p.text));
+        ui.label(egui::RichText::new(title).font(semibold(19.0)).color(p.text));
         ui.add_space(4.0);
         ui.label(egui::RichText::new(body).size(13.0).color(p.text_muted));
         if let Some((label, clicked)) = action {
@@ -335,4 +334,42 @@ pub fn matches_filter(query: &str, texts: &[&str]) -> bool {
     }
     let q = q.to_lowercase();
     texts.iter().any(|t| t.to_lowercase().contains(&q))
+}
+
+pub fn focus_ring(ui: &Ui, p: Palette, response: &Response) {
+    if response.has_focus() {
+        ui.painter().rect_stroke(response.rect.expand(2.0), 10.0, Stroke::new(2.0_f32, p.accent), StrokeKind::Inside);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn switch_reports_a_change_only_on_click() {
+        let ctx = egui::Context::default();
+        let mut on = false;
+        let mut pos = egui::Pos2::ZERO;
+        for pressed in [None, Some(true), Some(false), None] {
+            let mut input = egui::RawInput::default();
+            if let Some(pressed) = pressed {
+                input.events.push(egui::Event::PointerMoved(pos));
+                input.events.push(egui::Event::PointerButton {
+                    pos,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: egui::Modifiers::NONE,
+                });
+            }
+            let _ = ctx.run(input, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    let response = toggle_switch(ui, Palette::light(), &mut on);
+                    pos = response.rect.center();
+                    assert_eq!(response.changed(), pressed == Some(false));
+                });
+            });
+        }
+        assert!(on);
+    }
 }

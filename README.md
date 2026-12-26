@@ -5,8 +5,9 @@
 <h1>Declutter</h1>
 
 <p>
-  <strong>A pure-Rust native Windows app that tidies a messy folder.</strong><br />
-  Preview every change first. Send removals to the Recycle Bin. No WebView2, no telemetry, no network calls.
+  <strong>Organize folders and find duplicate files on Windows.</strong><br />
+  Preview moves, compare copies and send unwanted files to the Recycle Bin.<br />
+  Declutter runs locally on Windows 10 and 11. No account, telemetry or network connection required.
 </p>
 
 <p>
@@ -31,13 +32,20 @@
 
 ---
 
-## Preview
+## Your first scan
 
-| Duplicates (light) | Large & old (dark) |
+| Home in light mode | Duplicates in dark mode |
 | :---: | :---: |
-| ![Declutter Duplicates screen in light theme](website/public/app-duplicates-light.png) | ![Declutter Large and old screen in dark theme](website/public/app-large-old-dark.png) |
+| [![Home with the folder drop area and Quick access shortcuts](assets/home-light.png)](assets/home-light.png) | [![Duplicate groups with a copy marked Keep and the other available for review](assets/duplicates-dark.png)](assets/duplicates-dark.png) |
 
-<sub>Screenshots show generated test files from the earlier v1 interface. Updated captures from the pure-Rust 1.1 executable are tracked in <a href="ROADMAP.md">ROADMAP.md</a>.</sub>
+*Captured from the native Rust app using sample files. Click either image to enlarge it.*
+
+1. **Choose a folder.** Drop it onto Home, click **Choose folder**, or use **Quick access** for Downloads, Desktop or Documents.
+2. **Start the scan.** Turn on **Find similar images** to include edits and resized copies, then click **Scan folder**. Scanning leaves the files in place.
+3. **Review the results.** Open a category on Home or use the sidebar. In **Duplicates**, check which copy is marked **Keep**. Use **Keep this one** to choose a different copy.
+4. **Confirm the selection.** Filter with `Ctrl+F` and check the visible selection before confirming. Use **Undo last sort** to reverse the latest sort, or restore removed files from the Windows Recycle Bin.
+
+To scan a different location, return to **Home** and click **Change folder**.
 
 ---
 
@@ -84,16 +92,16 @@ Declutter follows the non-negotiable contract in [`SPEC.md`](SPEC.md):
 
 ## Download
 
-From the [latest release](https://github.com/w1tneess/declutter/releases/latest) (Windows 10 and 11, x64):
+Open the [latest release](https://github.com/w1tneess/declutter/releases/latest) for Windows x64. The [native release workflow](.github/workflows/release-v1.yml) produces these files.
 
 - **`Declutter.exe`** — standalone pure-Rust executable (no installer, no admin rights).
 - **`Declutter-portable.zip`** — the same executable archived for portable use.
 - **`SHA256SUMS.txt`** — checksums generated on GitHub Actions.
 
-<sub>Note: Release `v1.0.0` on GitHub is the earlier Tauri build (`Declutter-Setup.exe`). Once PR #86 merges and `v1.1.0` is tagged, `release-v1.yml` publishes `Declutter.exe`, `Declutter-portable.zip`, and `SHA256SUMS.txt`.</sub>
+Older releases with `Declutter-Setup.exe` use the previous Tauri interface. To run the interface shown above directly from this checkout, follow the [build steps](#workspace--build).
 
 > **Unsigned build notice:** Releases are **not code-signed yet**.
-> - **Windows SmartScreen** shows *"Unknown publisher"* — choose **More info**, then **Run anyway**.
+> - Windows SmartScreen may show an unknown publisher warning.
 > - **Smart App Control**, if turned on, blocks unsigned apps with no per-app override. Declutter will not ask you to disable that protection.
 >
 > Free code signing is planned via SignPath Foundation (see [Code signing policy](docs/CODE_SIGNING_POLICY.md)). Until then, verify downloads against `SHA256SUMS.txt`:
@@ -142,7 +150,10 @@ Declutter makes **no network connections** and has **no telemetry**. Everything 
 | `website` | Vite + React landing page and interactive browser simulation (zero third-party fonts/scripts; only `api.github.com`) |
 
 ```powershell
-# Rust app (requires Windows)
+# Windows with Rust and the MSVC build tools
+cargo run --locked -p declutter-gui
+
+# Tests and release build
 cargo test --workspace --locked
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo build --release --locked -p declutter-gui

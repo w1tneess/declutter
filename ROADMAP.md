@@ -18,9 +18,10 @@ Completed in `v1-pure-rust`:
 - Added features: real async side-by-side image previews, Explorer right-click `"Tidy with Declutter"` (HKCU, no admin), CLI folder argument, drag-and-drop folders, local rotating diagnostics log + copy/open UI, file AND folder pinning directly from rows, `Ctrl+1..7` / `Ctrl+F` / `Ctrl+A` shortcuts.
 - Website updated and refined (`website/`): 5-tab simulation (with Sort preset switcher & Similar images side-by-side preview), `npm audit fix` (0 vulnerabilities), mobile QA pass verified at `390×844`.
 
-Still open (requires signing or a machine without Smart App Control):
-- Merge `v1-pure-rust` into `main` and tag `v1.1.0` to publish the pure-Rust GitHub Release.
-- Recapture `website/public/app-*.png` screenshots from the pure-Rust `Declutter.exe` binary.
+- Updated the app icon, website branding and native Windows screenshots for the README and website.
+
+Still open:
+- Tag `v1.1.0` to publish the pure-Rust GitHub Release.
 - Run real-device hand checks (cross-volume C:→D: move, USB/network refusal, OneDrive online-only files, Recycle Bin disabled on a fixed drive).
 - Code signing (SignPath Foundation application / Azure Artifact Signing fallback) — see `docs/DISTRIBUTION.md`.
 - Run `criterion` benchmarks (`walk`, `dupes`) and fill in `docs/PERF.md`.

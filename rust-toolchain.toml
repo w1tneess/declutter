@@ -1,0 +1,6 @@
+# Rust 1.101.0 crashes in egui 0.31 Context::default on Windows MSVC.
+# Recheck the GUI regression test before upgrading.
+[toolchain]
+channel = "1.99.1"
+profile = "minimal"
+components = ["clippy", "rustfmt"]

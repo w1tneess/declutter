@@ -13,7 +13,7 @@
 <p>
   <a href="https://github.com/w1tneess/declutter/actions/workflows/rust.yml"><img src="https://github.com/w1tneess/declutter/actions/workflows/rust.yml/badge.svg" alt="Rust CI" /></a>
   <a href="https://github.com/w1tneess/declutter/actions/workflows/audit.yml"><img src="https://github.com/w1tneess/declutter/actions/workflows/audit.yml/badge.svg" alt="Audit" /></a>
-  <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0063B1?style=flat" alt="Windows 10 and 11" />
+  <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-205BE3?style=flat" alt="Windows 10 and 11" />
   <img src="https://img.shields.io/badge/built%20with-Rust%20%2B%20egui-2b3445?style=flat" alt="Built with Rust and egui" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2b3445?style=flat" alt="MIT License" /></a>
 </p>
@@ -141,6 +141,8 @@ Declutter makes **no network connections** and has **no telemetry**. Everything 
 
 ## Workspace & build
 
+Install rustup and the MSVC build tools on Windows. [rust-toolchain.toml](rust-toolchain.toml) selects Rust 1.99.1 for development, tests and releases. On Windows with Rust 1.101.0, the GUI test crashes while creating the egui context.
+
 | Path | Description |
 | :--- | :--- |
 | `crates/declutter-core` | Core scanning, safety checks, planning, undo, Recycle Bin, presets, hash caches, diagnostics, Explorer context menu, and Win32 layer (`unsafe` isolated to `platform.rs`) |
@@ -165,7 +167,7 @@ npm run lint
 npm run build
 ```
 
-> If **Smart App Control** is enabled on your machine, local unsigned builds will be blocked (os error `4551`). Push a branch and let [`.github/workflows/rust.yml`](.github/workflows/rust.yml) compile, test, clippy-check, and upload `declutter-windows-x64`.
+> If **Smart App Control** is enabled on your machine, local unsigned builds will be blocked (os error `4551`). Open a pull request and let [`.github/workflows/rust.yml`](.github/workflows/rust.yml) compile, test, clippy-check, and upload `declutter-windows-x64`.
 
 ---
 

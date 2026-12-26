@@ -5,7 +5,6 @@ use eframe::egui::{pos2, vec2, Color32, CornerRadius, Painter, Rect, Stroke, Str
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Icon {
-    Brand,
     Home,
     Sort,
     Copy,
@@ -37,43 +36,6 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
     let stroke = Stroke::new(w, color);
 
     match icon {
-        Icon::Brand => {
-            // Exact geometric Sorted Folder mark matching assets/logo-mark.svg.
-            // Caller fills the outer rounded cobalt tile; here we paint the sky tab, white face, and 3 bars.
-            let tab_color = Color32::from_rgb(182, 222, 254); // #B6DEFE
-            let face_color = Color32::WHITE;
-            let bar_color = color; // cobalt tile hue for carved bars
-            let left = rect.left() + s * 0.04;
-            let right = rect.right() - s * 0.04;
-            let top = rect.top() + s * 0.06;
-            let bottom = rect.bottom() - s * 0.06;
-            let w_f = right - left;
-            let h_f = bottom - top;
-
-            // Back tab (left shoulder + horizontal back lip)
-            let tab_left = Rect::from_min_max(pos2(left, top), pos2(left + w_f * 0.44, top + h_f * 0.36));
-            let tab_full = Rect::from_min_max(pos2(left, top + h_f * 0.14), pos2(right, top + h_f * 0.36));
-            let tr = ((s * 0.10).round().clamp(1.0, 6.0)) as u8;
-            painter.rect_filled(tab_left, CornerRadius::same(tr), tab_color);
-            painter.rect_filled(tab_full, CornerRadius::same(tr), tab_color);
-
-            // Front white folder face
-            let face = Rect::from_min_max(pos2(left, top + h_f * 0.22), pos2(right, bottom));
-            let fr = ((s * 0.12).round().clamp(1.0, 6.0)) as u8;
-            painter.rect_filled(face, CornerRadius::same(fr), face_color);
-
-            // Three descending sorted bars optically centered in the face
-            let bx = left + w_f * 0.17;
-            let bh = (h_f * 0.11).max(1.5);
-            let br = ((bh * 0.5).round().clamp(1.0, 4.0)) as u8;
-            let gap = h_f * 0.165;
-            let y0 = face.center().y - gap - bh * 0.5;
-            for (i, frac) in [0.66_f32, 0.48, 0.30].iter().enumerate() {
-                let by = y0 + gap * (i as f32);
-                let bar = Rect::from_min_size(pos2(bx, by), vec2(w_f * frac, bh));
-                painter.rect_filled(bar, CornerRadius::same(br), bar_color);
-            }
-        }
         Icon::Home => {
             let roof = vec![
                 pos2(c.x - s * 0.34, c.y - s * 0.02),

@@ -26,7 +26,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: rustup toolchain install stable --profile minimal
+      - name: Select the toolchain from rust-toolchain.toml
+        run: rustc --version
       - name: Version (a tag must match the workspace version)
         id: version
         run: |
@@ -37,7 +38,7 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build pure-Rust native executable
-        run: cargo build --release -p declutter-gui
+        run: cargo build --release --locked -p declutter-gui
       - name: Package portable zip
         run: |
           mkdir release
